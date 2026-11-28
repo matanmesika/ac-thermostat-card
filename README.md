@@ -1,0 +1,124 @@
+# AC Thermostat Card
+
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=matanmesika&repository=ac-thermostat-card&category=plugin)
+[![Release](https://img.shields.io/github/v/release/matanmesika/ac-thermostat-card)](https://github.com/matanmesika/ac-thermostat-card/releases/latest)
+
+A thermostat card for a split air conditioner in Home Assistant. It controls the unit, keeps weekly schedules and tracks filter cleaning, all in one card, in English or Hebrew. It was built for Tadiran units on [Tuya Local](https://github.com/make-all/tuya-local), and it works with any `climate` entity.
+
+## Screenshots
+
+| Full | Hebrew | Off |
+| :---: | :---: | :---: |
+| ![Full layout](https://raw.githubusercontent.com/matanmesika/ac-thermostat-card/main/docs/card-en.webp) | ![Hebrew](https://raw.githubusercontent.com/matanmesika/ac-thermostat-card/main/docs/card-he.webp) | ![Off](https://raw.githubusercontent.com/matanmesika/ac-thermostat-card/main/docs/card-off.webp) |
+
+| Medium | Compact row |
+| :---: | :---: |
+| ![Medium layout](https://raw.githubusercontent.com/matanmesika/ac-thermostat-card/main/docs/card-heat-medium.webp) | ![Compact layout](https://raw.githubusercontent.com/matanmesika/ac-thermostat-card/main/docs/card-compact.webp) |
+
+| Maintenance pop-up | Schedules pop-up | Edit a schedule |
+| :---: | :---: | :---: |
+| ![Maintenance](https://raw.githubusercontent.com/matanmesika/ac-thermostat-card/main/docs/maintenance.webp) | ![Schedules](https://raw.githubusercontent.com/matanmesika/ac-thermostat-card/main/docs/schedules.webp) | ![Edit a schedule](https://raw.githubusercontent.com/matanmesika/ac-thermostat-card/main/docs/schedule-edit.webp) |
+
+## Features
+
+- **Dial** with the target temperature. Drag the ring or use − / +. The power button sits between them. A finger on the middle of the dial scrolls the page as usual.
+- **Modes and fan speed** as segmented buttons. The selected mode is filled with its colour, taken from the theme's climate colours where it defines them.
+- **Three layouts:**
+  - `full`: dial, modes, fan and the pop-up buttons.
+  - `medium`: target with − / + and power, mode icons, and the pop-up buttons.
+  - `compact`: a single row. Tapping the name opens Home Assistant's details dialog.
+- **Schedules pop-up:** weekly on/off schedules with mode, temperature and fan, stored in the [Scheduler integration](https://github.com/nielsfaber/scheduler-component).
+- **Maintenance pop-up:**
+  - Filter status from a starts counter and/or a work-hours sensor, with a "Filter cleaned" button.
+  - The unit's own sensors: fault, compressor, return air, coil, outdoor temperature, indoor and outdoor fan, and the 4-way valve.
+- **Pop-ups stay on the card.** They are sized to the screen but never larger than the card. Their surface and blur come from the theme's dialog settings, and a Back button closes them. The page keeps scrolling while one is open.
+- **Light on the browser.** The card only redraws when one of its own entities changes.
+- Hebrew (right to left) and English, light and dark themes, phone-sized touch targets.
+
+## Requirements
+
+- A `climate` entity for the air conditioner.
+- Optional: the [Scheduler integration](https://github.com/nielsfaber/scheduler-component) for the Schedules pop-up (its own card is not needed).
+- Optional: a counter, work-hours sensor and last-clean date for filter maintenance (see below).
+
+## Installation
+
+### HACS (recommended)
+
+[![Open your Home Assistant instance and open a repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=matanmesika&repository=ac-thermostat-card&category=plugin)
+
+1. Click the button above, or in **HACS → ⋮ → Custom repositories** add `https://github.com/matanmesika/ac-thermostat-card` with type **Dashboard**.
+2. Find **AC Thermostat Card** and choose **Download**.
+3. Reload the browser (on the phone app: close and reopen it).
+
+### Manual
+
+Copy `dist/ac-thermostat-card.js` to `<config>/www/community/ac-thermostat-card/`, then add `/local/community/ac-thermostat-card/ac-thermostat-card.js` as a **JavaScript module** under **Settings → Dashboards → ⋮ → Resources**.
+
+## Setup
+
+Add the card from the dashboard editor (**Add card → AC Thermostat Card**). Every option is in the visual editor. Or use YAML:
+
+```yaml
+type: custom:ac-thermostat-card
+entity: climate.living_room_ac
+```
+
+### Unit sensors: automatic or manual
+
+The card looks at the other entities of the same device as the `climate` entity and finds the unit's sensors by name (Tuya Local naming: `..._problem`, `..._compressor`, `..._return_air_temperature`, `..._coil_temperature`, `..._outdoor_temperature`, `..._fan_speed`, `..._outdoor_fan_speed`, `..._four_way_valve`). To choose a sensor yourself, open **Sensors** in the editor, or set it under `entities:`. A sensor you set always wins over the automatic one.
+
+```yaml
+entities:
+  problem: binary_sensor.living_room_ac_problem
+  compressor: binary_sensor.living_room_ac_compressor
+  four_way_valve: binary_sensor.living_room_ac_four_way_valve
+  return_air: sensor.living_room_ac_return_air_temperature
+  coil: sensor.living_room_ac_coil_temperature
+  outdoor_temperature: sensor.living_room_ac_outdoor_temperature
+  fan_speed: sensor.living_room_ac_fan_speed
+  outdoor_fan_speed: sensor.living_room_ac_outdoor_fan_speed
+```
+
+### Filter maintenance
+
+```yaml
+maintenance:
+  starts: counter.living_room_ac_filter_runs      # starts since the last cleaning
+  work_hours: sensor.living_room_ac_work_hours    # hours since the last cleaning
+  last_clean: input_datetime.living_room_ac_last_filter_clean
+  starts_limit: 150   # default 150
+  hours_limit: 125    # default 125
+  reset: script.reset_ac_filter_maintenance       # optional
+```
+
+The filter shows **Clean soon** at 80% of either limit and **Needs cleaning** at 100%. **Filter cleaned** runs the `reset` script with `counter_entity` and `datetime_entity` as variables. Without a script, it resets the counter and sets the date itself.
+
+### Schedules
+
+```yaml
+schedule:
+  tag: living_room_ac   # optional: groups this unit's schedules in the Scheduler
+```
+
+Without a tag, the card shows every Scheduler schedule whose actions target this `climate` entity.
+
+### All options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `entity` | — | The `climate` entity (required). |
+| `name` | entity name | Card title. |
+| `language` | auto | `he` or `en`. Auto follows Home Assistant's language. |
+| `layout` | `full` | `full`, `medium` or `compact`. |
+| `entities` | automatic | Unit sensors, see above. |
+| `maintenance` | — | Filter maintenance, see above. |
+| `schedule.tag` | — | Scheduler tag for this unit's schedules. |
+
+### Styling
+
+The pop-ups use the theme's `--ha-dialog-surface-background` at about 60% and the card's blur. To set them yourself, add these to a theme: `--card-popup-background` and `--card-popup-backdrop-filter`. The mode colours come from `--state-climate-cool-color`, `--state-climate-heat-color`, `--state-climate-fan_only-color` and `--state-climate-auto-color`. Dry and heat-cool use `--ac-card-dry-color` and `--ac-card-heat-cool-color`, because Home Assistant's default dry colour is the same orange as heat.
+
+## License
+
+MIT

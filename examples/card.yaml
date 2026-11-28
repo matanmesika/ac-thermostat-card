@@ -1,0 +1,12 @@
+type: custom:ac-thermostat-card
+entity: climate.living_room_ac
+layout: full
+maintenance:
+  starts: counter.living_room_ac_filter_runs
+  work_hours: sensor.living_room_ac_work_hours
+  last_clean: input_datetime.living_room_ac_last_filter_clean
+  starts_limit: 150
+  hours_limit: 125
+  reset: script.reset_ac_filter_maintenance
+schedule:
+  tag: living_room_ac

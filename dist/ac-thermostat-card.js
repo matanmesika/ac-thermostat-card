@@ -1,0 +1,957 @@
+/* AC Thermostat Card — a Home Assistant card for an air conditioner:
+ * control (dial, mode, fan, preset), weekly schedules (Scheduler integration)
+ * and a maintenance panel (filter starts / work hours / last cleaning, fault
+ * and unit diagnostics). English and Hebrew. Only standard HA services are used. */
+const ACC_VERSION = "1.0.0";
+const ACC_TAG = "ac-thermostat-card";
+const BAD = new Set(["unknown", "unavailable", ""]);
+const MODE_ORDER = ["cool", "heat", "dry", "fan_only", "heat_cool", "auto"];
+const MODE_ICON = { off: "mdi:power", cool: "mdi:snowflake", heat: "mdi:fire", dry: "mdi:water-percent", fan_only: "mdi:fan", heat_cool: "mdi:sun-snowflake-variant", auto: "mdi:thermostat-auto" };
+// Every mode has its own colour, taken from the theme's climate state colours when it defines them.
+const MODE_COLOR = {
+  cool: "var(--state-climate-cool-color, #4fa3ff)",
+  heat: "var(--state-climate-heat-color, #ff8a3d)",
+  // Home Assistant's default dry colour is the same orange family as heat, so dry and
+  // heat-cool get their own clearly different colours (still overridable from a theme).
+  dry: "var(--ac-card-dry-color, #f2cf3a)",
+  fan_only: "var(--state-climate-fan_only-color, #3fc1c9)",
+  heat_cool: "var(--ac-card-heat-cool-color, #a77bdc)",
+  auto: "var(--state-climate-auto-color, #5fbf6f)",
+  off: "var(--state-climate-off-color, var(--disabled-text-color, #8a8f98))",
+};
+const LAYOUTS = ["full", "medium", "compact"];
+const FAN_ORDER = ["auto", "low", "middle", "medium", "mid", "high", "max"];
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+// Diagnostic roles found on the climate entity's device (Tuya Local and similar).
+const DIAG_ROLES = {
+  problem: ["binary_sensor", /(^|_)(problem|fault)$/],
+  compressor: ["binary_sensor", /compressor$/],
+  four_way_valve: ["binary_sensor", /four_way_valve$|reversing_valve$/],
+  return_air: ["sensor", /return_air_temperature$/],
+  coil: ["sensor", /coil_temperature$/],
+  outdoor_temperature: ["sensor", /outdoor_temperature$/],
+  fan_speed: ["sensor", /(?<!outdoor)_fan_speed$/],
+  outdoor_fan_speed: ["sensor", /outdoor_fan_speed$/],
+};
+const MAINT_ROLES = ["starts", "work_hours", "last_clean"];
+
+const STRINGS = {
+  en: {
+    control: "Control", schedule: "Schedule", maintenance: "Maintenance",
+    off: "Off", cool: "Cool", heat: "Heat", dry: "Dry", fan_only: "Fan", heat_cool: "Auto", auto: "Auto",
+    fan: "Fan", mode: "Mode", fan_auto: "Auto", fan_low: "Low", fan_middle: "Medium", fan_medium: "Medium", fan_mid: "Medium", fan_high: "High", fan_max: "Max",
+    eco: "Eco", preset: "Preset", now: "Now", target: "Target", cooling_to: "Cooling to ", heating_to: "Heating to ", drying: "Drying", fan_running: "Fan only", auto_to: "Auto at ",
+    is_off: "Off", unavailable: "Unavailable", turn_on: "Turn on", turn_off: "Turn off",
+    compressor: "Compressor", running: "Running", idle: "Idle", fault: "Fault", ok: "OK", code: "Code",
+    filter: "Filter", starts: "Starts", work_hours: "Work hours", last_clean: "Last cleaned", days_ago: "{n} days ago", today: "Today", yesterday: "Yesterday",
+    filter_ok: "Filter is fine", filter_soon: "Clean the filter soon", filter_due: "Filter needs cleaning",
+    cleaned: "Filter cleaned", confirm_clean: "Tap again to confirm", done: "Saved",
+    unit: "Unit", return_air: "Return air", coil: "Coil", outdoor: "Outdoor", indoor_fan: "Indoor fan", outdoor_fan: "Outdoor fan", valve: "4-way valve", valve_heat: "Heating", valve_cool: "Cooling",
+    no_maint: "No maintenance entities set. Add them in the card editor.",
+    schedules: "Weekly schedules", add: "Add schedule", edit: "Edit", delete: "Delete", save: "Save", cancel: "Cancel", enabled: "On", disabled: "Off",
+    from: "From", to: "To", days: "Days", every_day: "Every day", weekdays_short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    no_schedules: "No schedules yet.", need_scheduler: "Install the Scheduler integration (nielsfaber/scheduler-component) to use schedules.",
+    pick_day: "Pick at least one day", bad_time: "End time must be after start time", confirm_delete: "Tap again to delete",
+    next: "Next", error: "Something went wrong", close: "Close", back: "Back", next_run: "Next: {d} {t}", n_schedules: "{n} schedules", no_sched_short: "None yet",
+    editor_entity: "Air conditioner (climate)", editor_name: "Name", editor_language: "Language", editor_layout: "Layout", layout_full: "Full", layout_medium: "Medium", layout_compact: "Compact row", editor_auto: "Automatic",
+    editor_sensors: "Sensors (optional, found automatically)", editor_maint: "Maintenance", editor_starts: "Starts counter", editor_hours: "Work hours sensor", editor_last: "Last cleaning (date/time)",
+    editor_starts_limit: "Clean after starts", editor_hours_limit: "Clean after work hours", editor_reset: "Reset script (optional)",
+    editor_schedule: "Schedules", editor_tag: "Schedule tag",
+  },
+  he: {
+    control: "שליטה", schedule: "תזמונים", maintenance: "תחזוקה",
+    off: "כבוי", cool: "קירור", heat: "חימום", dry: "ייבוש", fan_only: "מאוורר", heat_cool: "אוטומטי", auto: "אוטומטי",
+    fan: "מאוורר", mode: "מצב", fan_auto: "אוטו׳", fan_low: "נמוך", fan_middle: "בינוני", fan_medium: "בינוני", fan_mid: "בינוני", fan_high: "גבוה", fan_max: "מקסימום",
+    eco: "חסכוני", preset: "פריסט", now: "כעת", target: "יעד", cooling_to: "מקרר ל־", heating_to: "מחמם ל־", drying: "מייבש", fan_running: "מאוורר בלבד", auto_to: "אוטומטי ב־",
+    is_off: "כבוי", unavailable: "לא זמין", turn_on: "הפעלה", turn_off: "כיבוי",
+    compressor: "מדחס", running: "פועל", idle: "במנוחה", fault: "תקלה", ok: "תקין", code: "קוד",
+    filter: "פילטר", starts: "הפעלות", work_hours: "שעות עבודה", last_clean: "ניקוי אחרון", days_ago: "לפני {n} ימים", today: "היום", yesterday: "אתמול",
+    filter_ok: "הפילטר תקין", filter_soon: "מומלץ לנקות בקרוב", filter_due: "נדרש ניקוי פילטר",
+    cleaned: "ניקיתי את הפילטר", confirm_clean: "הקש שוב לאישור", done: "נשמר",
+    unit: "מצב היחידה", return_air: "אוויר חוזר", coil: "סליל", outdoor: "חוץ", indoor_fan: "מאוורר פנימי", outdoor_fan: "מאוורר חיצוני", valve: "שסתום 4 דרכים", valve_heat: "חימום", valve_cool: "קירור",
+    no_maint: "לא הוגדרו ישויות תחזוקה. אפשר להוסיף אותן בעורך הכרטיס.",
+    schedules: "תזמונים שבועיים", add: "הוספת תזמון", edit: "עריכה", delete: "מחיקה", save: "שמירה", cancel: "ביטול", enabled: "פעיל", disabled: "כבוי",
+    from: "מ־", to: "עד", days: "ימים", every_day: "כל יום", weekdays_short: ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"],
+    no_schedules: "אין עדיין תזמונים.", need_scheduler: "כדי להשתמש בתזמונים צריך להתקין את האינטגרציה Scheduler (nielsfaber/scheduler-component).",
+    pick_day: "בחר לפחות יום אחד", bad_time: "שעת הסיום חייבת להיות אחרי שעת ההתחלה", confirm_delete: "הקש שוב למחיקה",
+    next: "הבא", error: "משהו השתבש", close: "סגירה", back: "חזרה", next_run: "הבא: {d} {t}", n_schedules: "{n} תזמונים", no_sched_short: "אין עדיין",
+    editor_entity: "מזגן (climate)", editor_name: "שם", editor_language: "שפה", editor_layout: "תצוגה", layout_full: "מלאה", layout_medium: "בינונית", layout_compact: "שורה קטנה", editor_auto: "אוטומטי",
+    editor_sensors: "חיישנים (רשות, מזוהים אוטומטית)", editor_maint: "תחזוקה", editor_starts: "מונה הפעלות", editor_hours: "חיישן שעות עבודה", editor_last: "ניקוי אחרון (תאריך ושעה)",
+    editor_starts_limit: "ניקוי אחרי הפעלות", editor_hours_limit: "ניקוי אחרי שעות עבודה", editor_reset: "סקריפט איפוס (רשות)",
+    editor_schedule: "תזמונים", editor_tag: "תגית תזמון",
+  },
+};
+
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (v) => { const n = Number.parseFloat(v); return Number.isFinite(n) ? n : undefined; };
+const pad = (n) => String(n).padStart(2, "0");
+const objectId = (id) => String(id || "").split(".")[1] || "";
+
+function langOf(config, hass) {
+  if (config?.language === "he" || config?.language === "en") return config.language;
+  const l = String(hass?.locale?.language || hass?.language || "en").toLowerCase();
+  return l.startsWith("he") || l.startsWith("iw") ? "he" : "en";
+}
+function tr(lang, key, vars) {
+  let s = STRINGS[lang]?.[key] ?? STRINGS.en[key] ?? key;
+  if (vars && typeof s === "string") for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
+  return s;
+}
+
+function validateConfig(config) {
+  if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+  if (config.entity && !/^climate\.[a-z0-9_]+$/.test(config.entity)) throw new Error("entity must be a climate entity");
+  if (config.language && !["auto", "he", "en"].includes(config.language)) throw new Error("language must be auto, he or en");
+  const m = config.maintenance || {};
+  if (m.starts && !/^(counter|sensor|input_number)\./.test(m.starts)) throw new Error("maintenance.starts must be a counter, sensor or input_number");
+  if (m.work_hours && !/^(sensor|input_number|counter)\./.test(m.work_hours)) throw new Error("maintenance.work_hours must be a sensor");
+  if (m.last_clean && !/^(input_datetime|sensor)\./.test(m.last_clean)) throw new Error("maintenance.last_clean must be an input_datetime or sensor");
+  if (m.reset && !/^script\./.test(m.reset)) throw new Error("maintenance.reset must be a script");
+  for (const k of ["starts_limit", "hours_limit"]) if (m[k] !== undefined && !(Number(m[k]) > 0)) throw new Error(`maintenance.${k} must be a positive number`);
+  if (config.layout !== undefined && !LAYOUTS.includes(config.layout)) throw new Error("layout must be full, medium or compact");
+  if (config.schedule?.tag !== undefined && !/^[a-z0-9_\-]+$/i.test(String(config.schedule.tag))) throw new Error("schedule.tag may only use letters, digits, - and _");
+  return config;
+}
+
+// Diagnostics: entities on the same device as the climate entity, matched by their entity id.
+function resolveDiagnostics(entityId, entries, overrides = {}) {
+  const roles = {};
+  const own = entries.find((e) => e.entity_id === entityId);
+  const deviceId = own?.device_id;
+  const onDevice = deviceId ? entries.filter((e) => e.device_id === deviceId && !e.disabled_by && e.entity_id !== entityId) : [];
+  for (const [role, [domain, re]] of Object.entries(DIAG_ROLES)) {
+    if (overrides[role]) { roles[role] = overrides[role]; continue; }
+    const hit = onDevice.find((e) => e.entity_id.startsWith(domain + ".") && re.test(objectId(e.entity_id)));
+    if (hit) roles[role] = hit.entity_id;
+  }
+  return roles;
+}
+
+// Next run of a scheduler item, for display.
+function scheduleSummary(item, lang) {
+  const days = item.weekdays || [];
+  const names = tr(lang, "weekdays_short");
+  let dayText;
+  if (days.includes("daily") || days.length === 7) dayText = tr(lang, "every_day");
+  else if (days.includes("workday")) dayText = names.slice(0, 5).join(" ");
+  else dayText = WEEKDAYS.filter((d) => days.includes(d)).map((d) => names[WEEKDAYS.indexOf(d)]).join(" ");
+  const on = (item.timeslots || [])[0];
+  const off = (item.timeslots || [])[1];
+  const time = (t) => String(t || "").slice(0, 5);
+  const range = on ? `${time(on.start)}${off ? "–" + time(off.start) : on.stop ? "–" + time(on.stop) : ""}` : "";
+  const act = (on?.actions || []);
+  const modeAct = act.find((a) => /set_hvac_mode$/.test(a.service));
+  const tempAct = act.find((a) => /set_temperature$/.test(a.service));
+  const mode = modeAct?.service_data?.hvac_mode;
+  const temp = tempAct?.service_data?.temperature;
+  return { dayText, range, mode, temp };
+}
+
+function buildSchedule(entity, draft, tag) {
+  const on = [{ service: "climate.set_hvac_mode", entity_id: entity, service_data: { hvac_mode: draft.mode } }];
+  if (["cool", "heat", "heat_cool", "auto"].includes(draft.mode) && draft.temperature !== undefined) on.push({ service: "climate.set_temperature", entity_id: entity, service_data: { temperature: Number(draft.temperature) } });
+  if (draft.fan) on.push({ service: "climate.set_fan_mode", entity_id: entity, service_data: { fan_mode: draft.fan } });
+  const weekdays = draft.days.length === 7 ? ["daily"] : WEEKDAYS.filter((d) => draft.days.includes(d));
+  const timeslots = [{ start: `${draft.start}:00`, stop: `${draft.stop}:00`, actions: on }];
+  // Second slot at the end time turns the unit off.
+  timeslots.push({ start: `${draft.stop}:00`, actions: [{ service: "climate.set_hvac_mode", entity_id: entity, service_data: { hvac_mode: "off" } }] });
+  const item = { weekdays, timeslots, repeat_type: "repeat" };
+  if (tag) item.tags = [tag];
+  return item;
+}
+
+function draftFrom(item) {
+  const s = item.timeslots?.[0] || {};
+  const end = item.timeslots?.[1]?.start || s.stop || "";
+  const act = s.actions || [];
+  const days = item.weekdays?.includes("daily") ? [...WEEKDAYS] : WEEKDAYS.filter((d) => item.weekdays?.includes(d));
+  return {
+    id: item.schedule_id,
+    days,
+    start: String(s.start || "07:00").slice(0, 5),
+    stop: String(end || "09:00").slice(0, 5),
+    mode: act.find((a) => /set_hvac_mode$/.test(a.service))?.service_data?.hvac_mode || "cool",
+    temperature: act.find((a) => /set_temperature$/.test(a.service))?.service_data?.temperature,
+    fan: act.find((a) => /set_fan_mode$/.test(a.service))?.service_data?.fan_mode,
+  };
+}
+
+function filterStatus(starts, startsLimit, hours, hoursLimit) {
+  const ratios = [];
+  if (starts !== undefined && startsLimit) ratios.push(starts / startsLimit);
+  if (hours !== undefined && hoursLimit) ratios.push(hours / hoursLimit);
+  if (!ratios.length) return { ratio: undefined, level: "unknown" };
+  const ratio = Math.max(...ratios);
+  return { ratio, level: ratio >= 1 ? "due" : ratio >= 0.8 ? "soon" : "ok" };
+}
+
+const STYLES = `
+:host{display:block;position:relative}
+ha-card{--acc:var(--mode-color,var(--primary-color));position:relative;padding:14px 16px 16px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;color:var(--primary-text-color);border-radius:var(--ha-card-border-radius,24px)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .18s,transform .1s,color .15s}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+.head{display:flex;align-items:center;gap:12px}
+.head .title{flex:1;min-width:0}
+.name{font-size:18px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:13px;color:var(--secondary-text-color);margin-top:2px}
+.sub b{color:var(--acc);font-weight:600}
+.power{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--secondary-background-color,#eee);color:var(--secondary-text-color);flex:none}
+.power ha-icon{--mdc-icon-size:26px}
+ha-card[data-on=true] .power{background:var(--acc);color:var(--text-primary-color,#fff);box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 45%,transparent)}
+.power:not(:disabled):hover{box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 50%,transparent)}
+.tabs{display:flex;gap:2px;padding:3px;margin:16px 0 4px;border-radius:999px;border:1px solid var(--divider-color,rgba(127,127,127,.25));background:var(--secondary-background-color,#f1f1f1)}
+.tab{flex:1;padding:8px 6px;border-radius:999px;font-size:.9rem;display:flex;align-items:center;justify-content:center;gap:6px;position:relative}
+.tab ha-icon{--mdc-icon-size:18px}
+.tab[aria-selected=true]{background:var(--card-background-color,#fff);box-shadow:0 2px 8px rgba(0,0,0,.18);font-weight:600}
+.tab .dot{position:absolute;top:6px;inset-inline-end:14px;width:8px;height:8px;border-radius:50%;background:var(--warning-color,#f0a020)}
+.tab .dot.due{background:var(--error-color,#db4437)}
+.dial,.steps{direction:ltr}
+.dial{position:relative;width:min(214px,100%);aspect-ratio:1;margin:4px auto 0;touch-action:none;user-select:none;border-radius:50%}
+/* Only the ring turns the dial; a finger on the middle of the dial scrolls the page as usual. */
+.dial .hole{position:absolute;inset:24%;border-radius:50%;touch-action:pan-y}
+.dial svg{width:100%;height:100%;display:block}
+.dial .track{stroke:var(--divider-color,rgba(127,127,127,.25));fill:none;stroke-width:14;stroke-linecap:round}
+.dial .value{stroke:var(--acc);fill:none;stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset .3s,stroke .3s}
+.dial .knob{fill:var(--card-background-color,#fff);stroke:var(--acc);stroke-width:4;cursor:grab}
+.dial .cur{fill:var(--primary-text-color);opacity:.55}
+.dial .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.dial .big{font-size:46px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+.dial .big small{font-size:18px;vertical-align:top;margin-inline-start:2px}
+.dial .lbl{font-size:12px;color:var(--secondary-text-color);margin-top:4px}
+.dial .action{font-size:13px;font-weight:600;color:var(--acc);margin-top:4px;min-height:1em}
+.steps{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:-34px;position:relative}
+.step{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--secondary-background-color,#eee)}
+.step:not(:disabled):hover{box-shadow:0 6px 16px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
+h3{font-size:14px;font-weight:600;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
+.seg{display:flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--divider-color,rgba(127,127,127,.25));background:var(--secondary-background-color,#f1f1f1)}
+.seg button{flex:1 1 0;min-width:0;padding:6px 4px;border-radius:999px;font-size:.85rem;display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap}
+.seg button ha-icon{--mdc-icon-size:18px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--text-primary-color,#fff);font-weight:600}
+.seg button:not(:disabled):not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:12.5px;background:var(--secondary-background-color,#f1f1f1);color:var(--secondary-text-color)}
+.chip ha-icon{--mdc-icon-size:16px}
+.chip.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.chip.bad{color:var(--error-color,#db4437);background:color-mix(in srgb,var(--error-color,#db4437) 14%,transparent)}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--secondary-background-color,#f1f1f1);margin-top:10px;width:100%;box-sizing:border-box}
+.switch{width:40px;height:22px;border-radius:11px;background:var(--divider-color,#bbb);position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+[aria-checked=true] .switch{background:var(--acc)}
+[aria-checked=true] .switch::after{inset-inline-start:21px}
+.panel{display:grid;gap:10px;margin-top:12px}
+.box{padding:14px;border-radius:18px;background:var(--secondary-background-color,#f4f4f4)}
+.filter{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.ring{position:relative;width:84px;height:84px}
+.ring svg{width:84px;height:84px;transform:rotate(-90deg)}
+.ring .t{stroke:var(--divider-color,#ddd);fill:none;stroke-width:8}
+.ring .f{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .5s}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:17px}
+.lvl-ok{--lvl:var(--success-color,#43a047)}.lvl-soon{--lvl:var(--warning-color,#f0a020)}.lvl-due{--lvl:var(--error-color,#db4437)}.lvl-unknown{--lvl:var(--disabled-text-color,#999)}
+.ring .f{stroke:var(--lvl)}
+.fstatus{font-weight:600;color:var(--lvl)}
+.rows{display:grid;gap:4px;margin-top:6px;font-size:13px;color:var(--secondary-text-color)}
+.rows div{display:flex;justify-content:space-between;gap:8px}
+.rows b,.t1,.ltr{direction:ltr;unicode-bidi:isolate}
+.rows b{color:var(--primary-text-color);font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:3px;background:var(--divider-color,#ddd);overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;background:var(--lvl);border-radius:3px}
+.action-btn{width:100%;margin-top:12px;padding:11px;border-radius:14px;background:var(--acc);color:var(--text-primary-color,#fff);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+.action-btn.ghost{background:transparent;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent)}
+.action-btn.confirm{background:var(--warning-color,#f0a020)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{padding:10px 12px;border-radius:14px;background:var(--card-background-color,#fff);display:flex;flex-direction:column;gap:2px}
+.tile small{font-size:12px;color:var(--secondary-text-color);display:flex;align-items:center;gap:5px}
+.tile small ha-icon{--mdc-icon-size:15px}
+.tile b{font-size:15px;font-variant-numeric:tabular-nums}
+.tile.bad b{color:var(--error-color,#db4437)}
+.tile.on b{color:var(--acc)}
+.sched{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:var(--secondary-background-color,#f4f4f4)}
+.sched .ico{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--m) 18%,transparent);color:var(--m)}
+.sched .txt{flex:1;min-width:0}
+.sched .t1{font-weight:600;font-variant-numeric:tabular-nums}
+.sched .t2{font-size:12.5px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sched[data-enabled=false]{opacity:.55}
+.icon-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.icon-btn ha-icon{--mdc-icon-size:20px}
+.icon-btn:hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.icon-btn.confirm{color:var(--error-color,#db4437);background:color-mix(in srgb,var(--error-color,#db4437) 14%,transparent)}
+.form{display:grid;gap:12px;padding:14px;border-radius:18px;background:var(--secondary-background-color,#f4f4f4)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{padding:8px 0;border-radius:10px;background:var(--card-background-color,#fff);font-size:.85rem}
+.days button[aria-pressed=true]{background:var(--acc);color:var(--text-primary-color,#fff);font-weight:600}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.times label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color)}
+.times input{font:inherit;font-size:16px;padding:9px 10px;border-radius:12px;border:1px solid var(--divider-color,#ccc);background:var(--card-background-color,#fff);color:var(--primary-text-color);color-scheme:light dark}
+.stepper{direction:ltr;display:flex;align-items:center;justify-content:space-between;padding:4px;border-radius:999px;background:var(--card-background-color,#fff)}
+.stepper b{font-size:18px;font-variant-numeric:tabular-nums}
+.stepper button{width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+.form .row{display:flex;gap:8px}
+.form .row button{flex:1}
+.msg{padding:10px 12px;border-radius:12px;font-size:13px;background:color-mix(in srgb,var(--error-color,#db4437) 12%,transparent);color:var(--error-color,#db4437)}
+.note{font-size:13px;color:var(--secondary-text-color);padding:6px 2px}
+ha-card[data-pending=true] .controls{opacity:.75}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:12px}
+.qbtn{position:relative;display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:14px;background:var(--secondary-background-color,#f1f1f1);text-align:start;min-width:0}
+.qbtn>ha-icon{--mdc-icon-size:22px;color:var(--acc);flex:none}
+.qbtn span{display:grid;min-width:0}
+.qbtn b{font-size:14px}
+.qbtn small{font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qbtn.lvl-soon small{color:var(--warning-color,#f0a020)}.qbtn.lvl-due small{color:var(--error-color,#db4437)}
+.qbtn:hover{box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
+.qbtn .dot{position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--warning-color,#f0a020)}
+.qbtn .dot.due{background:var(--error-color,#db4437)}
+.sheet-layer{position:absolute;inset:0;z-index:1;padding:12px;border-radius:var(--ha-card-border-radius,24px);overflow:clip}
+.sheet-backdrop{position:absolute;inset:0;border-radius:inherit;background:rgba(0,0,0,.28);-webkit-backdrop-filter:var(--ha-dialog-scrim-backdrop-filter,none);backdrop-filter:var(--ha-dialog-scrim-backdrop-filter,none);cursor:default}
+/* Covers exactly the card and is made of the same glass: the theme dialog surface over a strong blur of the card below. */
+.sheet{position:sticky;top:calc(var(--header-height,56px) + 12px);margin:0 auto;width:min(520px,100%);max-height:min(100%,calc(100dvh - var(--header-height,56px) - 130px));color:var(--primary-text-color);font-family:var(--ha-font-family-body,inherit);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--ha-card-border-radius,24px);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.25));background:var(--card-popup-background, color-mix(in srgb, var(--ha-dialog-surface-background, var(--card-background-color,#fff)) 62%, transparent));-webkit-backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-card-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2))));backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-card-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2))));box-shadow:var(--dialog-box-shadow,0 12px 32px rgba(0,0,0,.3));animation:acc-in .2s ease-out}
+@keyframes acc-in{from{transform:scale(.985);opacity:0}to{transform:none;opacity:1}}
+.sheet header{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 16px 8px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-inline-start:-6px;padding:4px 12px 4px 4px;border-radius:999px;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent);font-weight:600}
+.back ha-icon{--mdc-icon-size:22px}
+@media (max-width:520px){.sheet-layer{padding:8px}.sheet header{padding:10px 12px 6px}.sheet-body{padding:4px 12px 14px}}
+.back:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+[dir=rtl] .back ha-icon{transform:scaleX(-1)}
+.sheet h2{margin:0;font-size:17px;font-weight:600}
+.sheet-handle{display:none}
+.sheet-body{overflow:auto;overscroll-behavior:auto;padding:4px 16px 16px}
+.sheet-body .panel{margin-top:4px}
+/* Like Home Assistant's own climate mode buttons: icons stay neutral, the selected mode is filled with its colour. */
+.seg [data-action=mode][aria-pressed=true],.seg [data-action=dmode][aria-pressed=true]{background:var(--m);color:var(--text-primary-color,#fff)}
+.seg [data-action=mode]:not([aria-pressed=true]):not(:disabled):hover,.seg [data-action=dmode]:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--m) 16%,transparent)}
+/* Medium layout */
+.layout-medium .mrow{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0 10px;direction:ltr}
+.msteps{display:flex;align-items:center;gap:10px}
+.mval{min-width:78px;text-align:center;font-size:38px;font-weight:300;font-variant-numeric:tabular-nums;color:var(--primary-text-color)}
+.seg.icons button{padding:8px 4px}
+.seg.icons button ha-icon{--mdc-icon-size:22px}
+/* Compact layout: one row */
+ha-card.layout-compact{padding:10px 12px}
+.crow{display:flex;align-items:center;gap:10px;min-height:44px}
+.cicon{position:relative;flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,transparent)}
+ha-card[data-on=false] .cicon{color:var(--secondary-text-color);background:var(--secondary-background-color,#eee)}
+.cicon .dot{position:absolute;top:0;inset-inline-end:0;width:9px;height:9px;border-radius:50%;background:var(--warning-color,#f0a020)}
+.cicon .dot.due{background:var(--error-color,#db4437)}
+.ctitle{flex:1;min-width:0;display:grid;text-align:start;gap:1px}
+.ctitle .name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctitle .sub{font-size:12px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csteps{display:flex;align-items:center;gap:4px;direction:ltr}
+.csteps .step{width:32px;height:32px}
+.csteps .step ha-icon{--mdc-icon-size:18px}
+.cval{min-width:40px;text-align:center;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.power.small{width:38px;height:38px}
+.power.small ha-icon{--mdc-icon-size:20px}
+@media (max-width:420px){.crow .csteps .step{width:28px;height:28px}.cval{min-width:34px;font-size:16px}}
+.sheet .box,.sheet .sched,.sheet .form{background:color-mix(in srgb,var(--primary-text-color,#000) 5%,transparent);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.2));border-radius:calc(var(--ha-card-border-radius,24px) - 6px)}
+.sheet .tile,.sheet .days button,.sheet .stepper,.sheet .times input{background:color-mix(in srgb,var(--primary-text-color,#000) 6%,transparent)}
+.sheet .days button[aria-pressed=true]{background:var(--acc);color:var(--text-primary-color,#fff)}
+ha-card[data-fixed]{height:100%}
+ha-card[data-fixed] .controls{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.controls::-webkit-scrollbar{display:none}
+.controls>h3{font-size:13px;margin:10px 0 6px}
+
+@media (max-width:420px){ha-card{padding:14px}.dial .big{font-size:46px}.seg button{font-size:.78rem}.grid{grid-template-columns:1fr 1fr}}
+`;
+
+class AcThermostatCard extends HTMLElement {
+  static getConfigElement() { return document.createElement(`${ACC_TAG}-editor`); }
+  static getStubConfig(hass) {
+    const climate = Object.keys(hass?.states || {}).find((e) => e.startsWith("climate."));
+    return { entity: climate || "" };
+  }
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._tab = "control";
+    this._entries = undefined;
+    this._roles = {};
+    this._pendingTemp = undefined;
+    this._draft = undefined;
+    this._schedules = undefined;
+    this._confirm = undefined;
+    this._message = "";
+    this.shadowRoot.addEventListener("click", (e) => this._click(e));
+    this.shadowRoot.addEventListener("change", (e) => this._change(e));
+    this.shadowRoot.addEventListener("pointerdown", (e) => { this._holding = true; this._dialStart(e); });
+    // Never swap the DOM between pointerdown and click, or the tap is lost.
+    for (const type of ["pointerup", "pointercancel"]) this.shadowRoot.addEventListener(type, () => setTimeout(() => { this._holding = false; if (this._deferred) { this._deferred = false; this._render(); } }, 80));
+  }
+  setConfig(config) {
+    validateConfig(config);
+    this._config = { ...config };
+    this._roles = {};
+    this._resolved = false;
+    this._render();
+  }
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first || !this._resolved) this._resolve();
+    if (this._schedules === undefined && !this._loadingSched) { this._loadingSched = true; this._loadSchedules(); }
+    // Home Assistant hands every card a new hass object on every state change in the house
+    // (several times a second). Rebuilding the card each time made icons flash and taps get
+    // lost, so only redraw when one of this card's own entities (or the language) changed.
+    if (!first && !this._relevantChanged(hass)) return;
+    if (!this._dragging) this._render();
+  }
+  _watchedIds() {
+    const m = this._config?.maintenance || {};
+    const ids = [this._entity, ...Object.values(this._roles || {}), m.starts, m.work_hours, m.last_clean];
+    for (const item of this._schedules || []) ids.push(item.entity_id);
+    return ids.filter((id) => typeof id === "string" && id);
+  }
+  _relevantChanged(hass) {
+    const seen = this._seen || {};
+    const next = { __lang: hass.locale?.language || hass.language };
+    let changed = next.__lang !== seen.__lang;
+    for (const id of this._watchedIds()) {
+      next[id] = hass.states[id];
+      if (next[id] !== seen[id]) changed = true;
+    }
+    this._seen = next;
+    return changed;
+  }
+  get hass() { return this._hass; }
+  getCardSize() { return 8; }
+  getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6 }; }
+
+  get _lang() { return langOf(this._config, this._hass); }
+  _t(k, v) { return tr(this._lang, k, v); }
+  get _entity() { return this._config?.entity; }
+  get _state() { return this._hass?.states?.[this._entity]; }
+  _st(id) { return id ? this._hass?.states?.[id] : undefined; }
+  _num(id) { const s = this._st(id); return s && !BAD.has(s.state) ? num(s.state) : undefined; }
+
+  async _resolve() {
+    if (!this._hass?.callWS || !this._entity || this._resolving) return;
+    this._resolving = true;
+    try {
+      this._entries = await this._hass.callWS({ type: "config/entity_registry/list" });
+      this._roles = resolveDiagnostics(this._entity, this._entries, this._config.entities || {});
+      this._resolved = true;
+    } catch (_e) {
+      this._roles = { ...(this._config.entities || {}) };
+      this._resolved = true;
+    } finally {
+      this._resolving = false;
+      this._render();
+    }
+  }
+
+  async _loadSchedules() {
+    if (!this._hass?.callWS) return;
+    this._schedules = null;
+    try {
+      const all = await this._hass.callWS({ type: "scheduler" });
+      const tag = this._config.schedule?.tag;
+      this._schedules = all.filter((s) => (tag ? (s.tags || []).includes(tag) : false) || (s.timeslots || []).some((t) => (t.actions || []).some((a) => a.entity_id === this._entity || a.service_data?.entity_id === this._entity)));
+      this._schedulerMissing = false;
+    } catch (_e) {
+      this._schedules = [];
+      this._schedulerMissing = true;
+    }
+    this._render();
+  }
+
+  _call(domain, service, data) {
+    this._message = "";
+    return this._hass.callService(domain, service, data).catch((err) => { this._message = err?.message || this._t("error"); this._render(); });
+  }
+
+  // ---------- state helpers ----------
+  get _on() { const s = this._state; return Boolean(s && !BAD.has(s.state) && s.state !== "off"); }
+  get _available() { const s = this._state; return Boolean(s && !BAD.has(s.state)); }
+  get _modes() { return (this._state?.attributes?.hvac_modes || []).filter((m) => m !== "off").sort((a, b) => MODE_ORDER.indexOf(a) - MODE_ORDER.indexOf(b)); }
+  get _fans() { return [...(this._state?.attributes?.fan_modes || [])].sort((a, b) => FAN_ORDER.indexOf(a) - FAN_ORDER.indexOf(b)); }
+  get _target() { return this._pendingTemp ?? num(this._state?.attributes?.temperature); }
+  get _range() {
+    const a = this._state?.attributes || {};
+    return { min: num(a.min_temp) ?? 16, max: num(a.max_temp) ?? 32, step: num(a.target_temp_step) ?? 1 };
+  }
+  get _lastMode() { return this._on ? this._state.state : (this._lastOnMode || this._modes[0] || "cool"); }
+
+  _modeLabel(m) { return this._t(m); }
+  _fanLabel(f) { return STRINGS[this._lang]["fan_" + f] ?? STRINGS.en["fan_" + f] ?? f; }
+
+  _statusLine() {
+    const s = this._state;
+    if (!s || BAD.has(s.state)) return `<span>${this._t("unavailable")}</span>`;
+    const cur = num(s.attributes.current_temperature);
+    const ot = this._num(this._roles?.outdoor_temperature);
+    const curTxt = (cur !== undefined ? ` · ${this._t("now")} <span class="ltr">${cur}°</span>` : "") + (ot !== undefined && ot > -30 ? ` · ${this._t("outdoor")} <span class="ltr">${ot}°</span>` : "");
+    if (s.state === "off") return `<b>${this._t("is_off")}</b>${curTxt}`;
+    const t = this._target;
+    const lead = { cool: "cooling_to", heat: "heating_to", heat_cool: "auto_to", auto: "auto_to" }[s.state];
+    const main = lead && t !== undefined ? `${this._t(lead)}${t}°` : s.state === "dry" ? this._t("drying") : this._t("fan_running");
+    return `<b>${esc(main)}</b>${curTxt}`;
+  }
+
+  // ---------- maintenance ----------
+  get _maint() {
+    const m = this._config.maintenance || {};
+    return {
+      starts: m.starts, work_hours: m.work_hours, last_clean: m.last_clean, reset: m.reset,
+      startsLimit: Number(m.starts_limit) || (m.starts ? 150 : undefined),
+      hoursLimit: Number(m.hours_limit) || (m.work_hours ? 125 : undefined),
+    };
+  }
+  _filter() {
+    const m = this._maint;
+    return { ...filterStatus(this._num(m.starts), m.startsLimit, this._num(m.work_hours), m.hoursLimit), starts: this._num(m.starts), hours: this._num(m.work_hours) };
+  }
+  _daysAgo(id) {
+    const s = this._st(id);
+    if (!s || BAD.has(s.state)) return undefined;
+    const ts = s.attributes?.timestamp ? s.attributes.timestamp * 1000 : Date.parse(String(s.state).replace(" ", "T"));
+    if (!Number.isFinite(ts)) return undefined;
+    const d0 = new Date(ts); d0.setHours(0, 0, 0, 0);
+    const d1 = new Date(); d1.setHours(0, 0, 0, 0);
+    return Math.round((d1 - d0) / 86400000);
+  }
+  _daysText(n) { return n === undefined ? "—" : n <= 0 ? this._t("today") : n === 1 ? this._t("yesterday") : this._t("days_ago", { n }); }
+
+  async _resetFilter() {
+    const m = this._maint;
+    if (m.reset) {
+      await this._call("script", "turn_on", { entity_id: m.reset, variables: { counter_entity: m.starts, datetime_entity: m.last_clean } });
+    } else {
+      if (m.starts?.startsWith("counter.")) await this._call("counter", "reset", { entity_id: m.starts });
+      if (m.last_clean?.startsWith("input_datetime.")) {
+        const d = new Date();
+        await this._call("input_datetime", "set_datetime", { entity_id: m.last_clean, datetime: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` });
+      }
+      if (m.work_hours?.startsWith("sensor.")) setTimeout(() => this._call("homeassistant", "update_entity", { entity_id: m.work_hours }), 2000);
+    }
+    this._flash = "done";
+    setTimeout(() => { this._flash = undefined; this._render(); }, 2500);
+  }
+
+  // ---------- interaction ----------
+  _click(event) {
+    const el = event.composedPath().find((n) => n instanceof HTMLElement && n.dataset?.action);
+    if (!el || el.disabled) return;
+    const a = el.dataset.action, v = el.dataset.value;
+    const e = this._entity;
+    if (a !== "delete" && a !== "clean") this._confirm = undefined;
+    switch (a) {
+      case "tab": case "sheet": this._sheet = v; this._draft = undefined; this._message = ""; if (v === "schedule") this._loadSchedules(); break;
+      case "more": this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: this._entity }, bubbles: true, composed: true })); return;
+      case "close": this._sheet = undefined; this._draft = undefined; this._message = ""; break;
+      case "power":
+        if (this._on) { this._lastOnMode = this._state.state; this._call("climate", "set_hvac_mode", { entity_id: e, hvac_mode: "off" }); }
+        else this._call("climate", "set_hvac_mode", { entity_id: e, hvac_mode: this._lastMode });
+        break;
+      case "mode": this._call("climate", "set_hvac_mode", { entity_id: e, hvac_mode: v }); break;
+      case "fan": this._call("climate", "set_fan_mode", { entity_id: e, fan_mode: v }); break;
+      case "preset": {
+        const cur = this._state?.attributes?.preset_mode;
+        const presets = this._state?.attributes?.preset_modes || [];
+        const next = cur === v ? (presets.includes("none") ? "none" : undefined) : v;
+        if (next) this._call("climate", "set_preset_mode", { entity_id: e, preset_mode: next });
+        break;
+      }
+      case "temp": this._nudge(Number(v)); return;
+      case "clean":
+        if (this._confirm === "clean") { this._confirm = undefined; this._resetFilter(); }
+        else { this._confirm = "clean"; clearTimeout(this._confirmTimer); this._confirmTimer = setTimeout(() => { this._confirm = undefined; this._render(); }, 4000); }
+        break;
+      case "add": this._draft = { days: [...WEEKDAYS], start: "07:00", stop: "09:00", mode: this._modes.includes("cool") ? "cool" : this._modes[0], temperature: this._target ?? 24, fan: this._fans.includes("auto") ? "auto" : this._fans[0] }; break;
+      case "edit": { const item = this._schedules?.find((s) => s.schedule_id === v); if (item) this._draft = draftFrom(item); break; }
+      case "cancel": this._draft = undefined; this._message = ""; break;
+      case "day": { const d = this._draft; d.days = d.days.includes(v) ? d.days.filter((x) => x !== v) : [...d.days, v]; break; }
+      case "dmode": this._draft.mode = v; break;
+      case "dfan": this._draft.fan = this._draft.fan === v ? undefined : v; break;
+      case "dtemp": { const r = this._range; this._draft.temperature = Math.min(r.max, Math.max(r.min, (Number(this._draft.temperature) || 24) + Number(v) * r.step)); break; }
+      case "save": this._saveDraft(); return;
+      case "toggle": this._toggleSchedule(v); return;
+      case "delete":
+        if (this._confirm === "delete:" + v) { this._confirm = undefined; this._deleteSchedule(v); return; }
+        this._confirm = "delete:" + v; clearTimeout(this._confirmTimer); this._confirmTimer = setTimeout(() => { this._confirm = undefined; this._render(); }, 4000);
+        break;
+      default: return;
+    }
+    this._render();
+  }
+  _change(event) {
+    const t = event.composedPath()[0];
+    if (!this._draft || !t?.dataset?.field) return;
+    this._draft[t.dataset.field] = t.value;
+  }
+  _nudge(dir) {
+    const r = this._range;
+    const cur = this._target ?? 24;
+    this._setTempSoon(Math.min(r.max, Math.max(r.min, Math.round((cur + dir * r.step) / r.step) * r.step)));
+  }
+  _setTempSoon(t) {
+    this._pendingTemp = t;
+    this._render();
+    clearTimeout(this._tempTimer);
+    this._tempTimer = setTimeout(async () => {
+      await this._call("climate", "set_temperature", { entity_id: this._entity, temperature: t });
+      setTimeout(() => { this._pendingTemp = undefined; this._render(); }, 1500);
+    }, 700);
+  }
+  // Drag on the dial arc to set the temperature.
+  _dialStart(event) {
+    const svg = event.composedPath().find((n) => n instanceof Element && n.classList?.contains("dial-svg"));
+    if (!svg || !this._on || !["cool", "heat", "heat_cool", "auto"].includes(this._state.state)) return;
+    // Start only on the ring itself, so touching the dial to scroll never changes the temperature.
+    const b0 = svg.getBoundingClientRect();
+    const dx = event.clientX - (b0.left + b0.width / 2), dy = event.clientY - (b0.top + b0.height / 2);
+    const rel = Math.hypot(dx, dy) / (b0.width / 2);
+    if (rel < 0.62 || rel > 1.05 || (dy > 0 && Math.abs(dx) < dy * 0.75)) return;
+    event.preventDefault();
+    this._dragging = true;
+    const move = (ev) => {
+      const box = svg.getBoundingClientRect();
+      const x = ev.clientX - (box.left + box.width / 2), y = ev.clientY - (box.top + box.height / 2);
+      let ang = Math.atan2(y, x) * 180 / Math.PI; // 0 = right, 90 = down
+      ang = (ang - 135 + 360) % 360; // 0 at the arc start (bottom-left)
+      if (ang > 270) ang = ang > 315 ? 0 : 270;
+      const r = this._range;
+      const t = Math.round((r.min + (ang / 270) * (r.max - r.min)) / r.step) * r.step;
+      if (t !== this._pendingTemp) { this._pendingTemp = t; this._renderDial(); }
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+      this._dragging = false;
+      if (this._pendingTemp !== undefined) this._setTempSoon(this._pendingTemp);
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+    move(event);
+  }
+
+  async _saveDraft() {
+    const d = this._draft;
+    if (!d.days.length) { this._message = this._t("pick_day"); this._render(); return; }
+    if (!(d.start < d.stop)) { this._message = this._t("bad_time"); this._render(); return; }
+    const item = buildSchedule(this._entity, d, this._config.schedule?.tag);
+    try {
+      if (d.id) await this._hass.callWS({ type: "scheduler/edit", schedule_id: d.id, ...item });
+      else await this._hass.callWS({ type: "scheduler/add", ...item });
+      this._draft = undefined; this._message = "";
+      await this._loadSchedules();
+    } catch (err) { this._message = err?.message || this._t("error"); this._render(); }
+  }
+  async _toggleSchedule(id) {
+    const item = this._schedules?.find((s) => s.schedule_id === id);
+    if (!item?.entity_id) return;
+    await this._call("switch", item.enabled ? "turn_off" : "turn_on", { entity_id: item.entity_id });
+    setTimeout(() => this._loadSchedules(), 600);
+  }
+  async _deleteSchedule(id) {
+    try { await this._hass.callWS({ type: "scheduler/remove", schedule_id: id }); } catch (err) { this._message = err?.message || this._t("error"); }
+    await this._loadSchedules();
+  }
+
+  // ---------- render ----------
+  _dialSvg() {
+    const r = this._range, s = this._state;
+    const t = this._target, cur = num(s?.attributes?.current_temperature);
+    const R = 100, C = 2 * Math.PI * R, arc = C * 0.75;
+    const frac = (v) => Math.max(0, Math.min(1, (v - r.min) / (r.max - r.min)));
+    const active = this._on && t !== undefined && ["cool", "heat", "heat_cool", "auto"].includes(s.state);
+    const val = active ? frac(t) : 0;
+    const angle = (f) => (135 + f * 270) * Math.PI / 180;
+    const pt = (f, rad = R) => [120 + rad * Math.cos(angle(f)), 120 + rad * Math.sin(angle(f))];
+    const [kx, ky] = pt(val);
+    const curDot = cur !== undefined ? pt(frac(cur), R) : null;
+    return `<svg class="dial-svg" viewBox="0 0 240 240" aria-hidden="true">
+      <circle class="track" cx="120" cy="120" r="${R}" stroke-dasharray="${arc} ${C}" transform="rotate(135 120 120)"/>
+      <circle class="value" cx="120" cy="120" r="${R}" stroke-dasharray="${arc} ${C}" stroke-dashoffset="${arc * (1 - val)}" transform="rotate(135 120 120)" style="${active ? "" : "stroke:transparent"}"/>
+      ${curDot ? `<circle class="cur" cx="${curDot[0]}" cy="${curDot[1]}" r="4"/>` : ""}
+      ${active ? `<circle class="knob" cx="${kx}" cy="${ky}" r="11"/>` : ""}
+    </svg>`;
+  }
+  _dialCenter() {
+    const s = this._state, t = this._target, cur = num(s?.attributes?.current_temperature);
+    const showTarget = this._on && t !== undefined && ["cool", "heat", "heat_cool", "auto"].includes(s?.state);
+    const big = showTarget ? t : cur;
+    const action = this._on ? this._modeLabel(s.state) : "";
+    return `<div class="big">${big !== undefined ? esc(big) + "<small>°</small>" : "—"}</div>
+      <div class="lbl" dir="${this._lang === "he" ? "rtl" : "ltr"}">${showTarget ? `${this._t("now")} ${cur ?? "—"}°` : this._on ? this._t("now") : this._t("is_off")}</div>
+      <div class="action">${esc(action)}</div>`;
+  }
+  _renderDial() {
+    const d = this.shadowRoot.querySelector(".dial");
+    if (!d) return;
+    d.querySelector(".dial-svg")?.remove();
+    d.insertAdjacentHTML("afterbegin", this._dialSvg());
+    d.querySelector(".center").innerHTML = this._dialCenter();
+  }
+
+  _controlTab() {
+    const s = this._state, dis = !this._available ? "disabled" : "";
+    const tempMode = this._on && ["cool", "heat", "heat_cool", "auto"].includes(s.state);
+    const modes = this._modes.map((m) => `<button data-action="mode" data-value="${m}" style="--m:${MODE_COLOR[m] || "var(--primary-color)"}" aria-pressed="${s?.state === m}" ${dis}><ha-icon icon="${MODE_ICON[m] || "mdi:thermostat"}"></ha-icon>${esc(this._modeLabel(m))}</button>`).join("");
+    const fans = this._fans.map((f) => `<button data-action="fan" data-value="${esc(f)}" aria-pressed="${s?.attributes?.fan_mode === f}" ${dis}>${esc(this._fanLabel(f))}</button>`).join("");
+    const presets = (s?.attributes?.preset_modes || []).filter((p) => p && p !== "none");
+    const preset = presets.map((p) => `<button class="toggle" data-action="preset" data-value="${esc(p)}" role="switch" aria-checked="${s.attributes.preset_mode === p}" ${dis}><span><ha-icon icon="mdi:leaf"></ha-icon> ${esc(this._t(p) === p ? p : this._t(p))}</span><span class="switch"></span></button>`).join("");
+    return `<div class="dial">${this._dialSvg()}<div class="hole"></div><div class="center">${this._dialCenter()}</div></div>
+      <div class="steps"><button class="step" data-action="temp" data-value="-1" aria-label="-" ${tempMode ? "" : "disabled"}><ha-icon icon="mdi:minus"></ha-icon></button><button class="power" data-action="power" aria-label="${this._t(this._on ? "turn_off" : "turn_on")}" aria-pressed="${this._on}" ${this._available ? "" : "disabled"}><ha-icon icon="mdi:power"></ha-icon></button><button class="step" data-action="temp" data-value="1" aria-label="+" ${tempMode ? "" : "disabled"}><ha-icon icon="mdi:plus"></ha-icon></button></div>
+      ${modes ? `<h3>${this._t("mode")}</h3><div class="seg">${modes}</div>` : ""}
+      ${fans ? `<h3>${this._t("fan")}</h3><div class="seg">${fans}</div>` : ""}
+      ${preset}
+      ${this._chips()}`;
+  }
+  _chips() {
+    const r = this._roles, out = [];
+    const prob = this._st(r.problem);
+    if (prob?.state === "on") out.push(`<span class="chip bad"><ha-icon icon="mdi:alert-circle"></ha-icon>${this._t("fault")}${prob.attributes?.fault_code !== undefined ? " " + esc(prob.attributes.fault_code) : ""}</span>`);
+    return out.length ? `<div class="chips">${out.join("")}</div>` : "";
+  }
+
+  _scheduleTab() {
+    if (this._schedulerMissing) return `<div class="note">${this._t("need_scheduler")}</div>`;
+    if (this._draft) return this._draftForm();
+    const list = this._schedules;
+    if (list === undefined || list === null) return `<div class="note">…</div>`;
+    const rows = list.map((item) => {
+      const s = scheduleSummary(item, this._lang);
+      const color = MODE_COLOR[s.mode] || "var(--primary-color)";
+      const what = [s.mode ? this._modeLabel(s.mode) : "", s.temp !== undefined ? s.temp + "°" : ""].filter(Boolean).join(" · ");
+      const confirm = this._confirm === "delete:" + item.schedule_id;
+      return `<div class="sched" data-enabled="${item.enabled !== false}" style="--m:${color}">
+        <div class="ico"><ha-icon icon="${MODE_ICON[s.mode] || "mdi:calendar-clock"}"></ha-icon></div>
+        <div class="txt"><div class="t1" dir="ltr">${esc(s.range)}</div><div class="t2">${esc(s.dayText)}${what ? " · " + esc(what) : ""}</div></div>
+        <button class="icon-btn" data-action="toggle" data-value="${esc(item.schedule_id)}" role="switch" aria-checked="${item.enabled !== false}" aria-label="${this._t(item.enabled !== false ? "enabled" : "disabled")}"><span class="switch"></span></button>
+        <button class="icon-btn" data-action="edit" data-value="${esc(item.schedule_id)}" aria-label="${this._t("edit")}"><ha-icon icon="mdi:pencil"></ha-icon></button>
+        <button class="icon-btn ${confirm ? "confirm" : ""}" data-action="delete" data-value="${esc(item.schedule_id)}" aria-label="${this._t(confirm ? "confirm_delete" : "delete")}" title="${this._t(confirm ? "confirm_delete" : "delete")}"><ha-icon icon="${confirm ? "mdi:delete-alert" : "mdi:delete-outline"}"></ha-icon></button>
+      </div>`;
+    }).join("");
+    return `<div class="panel">${rows || `<div class="note">${this._t("no_schedules")}</div>`}</div>
+      <button class="action-btn ghost" data-action="add"><ha-icon icon="mdi:plus"></ha-icon>${this._t("add")}</button>`;
+  }
+  _draftForm() {
+    const d = this._draft, names = this._t("weekdays_short");
+    const days = WEEKDAYS.map((w, i) => `<button data-action="day" data-value="${w}" aria-pressed="${d.days.includes(w)}">${esc(names[i])}</button>`).join("");
+    const modes = this._modes.map((m) => `<button data-action="dmode" data-value="${m}" style="--m:${MODE_COLOR[m] || "var(--primary-color)"}" aria-pressed="${d.mode === m}"><ha-icon icon="${MODE_ICON[m]}"></ha-icon>${esc(this._modeLabel(m))}</button>`).join("");
+    const fans = this._fans.map((f) => `<button data-action="dfan" data-value="${esc(f)}" aria-pressed="${d.fan === f}">${esc(this._fanLabel(f))}</button>`).join("");
+    const tempMode = ["cool", "heat", "heat_cool", "auto"].includes(d.mode);
+    return `<div class="form">
+      <div><h3 style="margin-top:0">${this._t("days")}</h3><div class="days">${days}</div></div>
+      <div class="times"><label>${this._t("from")}<input type="time" data-field="start" value="${esc(d.start)}"></label><label>${this._t("to")}<input type="time" data-field="stop" value="${esc(d.stop)}"></label></div>
+      <div><h3 style="margin-top:0">${this._t("mode")}</h3><div class="seg">${modes}</div></div>
+      ${tempMode ? `<div class="stepper"><button data-action="dtemp" data-value="-1"><ha-icon icon="mdi:minus"></ha-icon></button><b>${esc(d.temperature)}°</b><button data-action="dtemp" data-value="1"><ha-icon icon="mdi:plus"></ha-icon></button></div>` : ""}
+      ${fans ? `<div><h3 style="margin-top:0">${this._t("fan")}</h3><div class="seg">${fans}</div></div>` : ""}
+      ${this._message ? `<div class="msg">${esc(this._message)}</div>` : ""}
+      <div class="row"><button class="action-btn ghost" data-action="cancel">${this._t("cancel")}</button><button class="action-btn" data-action="save">${this._t("save")}</button></div>
+    </div>`;
+  }
+
+  _maintenanceTab() {
+    const m = this._maint, r = this._roles;
+    const parts = [];
+    if (m.starts || m.work_hours || m.last_clean) {
+      const f = this._filter();
+      const pct = f.ratio === undefined ? 0 : Math.min(1, f.ratio);
+      const C = 2 * Math.PI * 36;
+      const status = { ok: "filter_ok", soon: "filter_soon", due: "filter_due", unknown: "filter" }[f.level];
+      const bar = (v, lim) => v === undefined || !lim ? "" : `<div class="bar"><i style="width:${Math.min(100, (v / lim) * 100)}%"></i></div>`;
+      const days = this._daysAgo(m.last_clean);
+      const confirm = this._confirm === "clean";
+      parts.push(`<div class="box lvl-${f.level}"><div class="filter">
+        <div class="ring"><svg viewBox="0 0 84 84"><circle class="t" cx="42" cy="42" r="36"/><circle class="f" cx="42" cy="42" r="36" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg><span>${f.ratio === undefined ? "—" : Math.round(f.ratio * 100) + "%"}</span></div>
+        <div><div class="fstatus"><ha-icon icon="mdi:air-filter"></ha-icon> ${this._t(status)}</div>
+          <div class="rows">
+            ${m.starts ? `<div><span>${this._t("starts")}</span><b>${f.starts ?? "—"} / ${m.startsLimit}</b></div>${bar(f.starts, m.startsLimit)}` : ""}
+            ${m.work_hours ? `<div><span>${this._t("work_hours")}</span><b>${f.hours !== undefined ? Math.round(f.hours * 10) / 10 : "—"} / ${m.hoursLimit}</b></div>${bar(f.hours, m.hoursLimit)}` : ""}
+            ${m.last_clean ? `<div><span>${this._t("last_clean")}</span><b>${esc(this._daysText(days))}</b></div>` : ""}
+          </div></div></div>
+        ${(m.starts || m.last_clean) ? `<button class="action-btn ${confirm ? "confirm" : this._flash ? "" : "ghost"}" data-action="clean"><ha-icon icon="${this._flash ? "mdi:check" : "mdi:broom"}"></ha-icon>${this._t(this._flash ? "done" : confirm ? "confirm_clean" : "cleaned")}</button>` : ""}
+      </div>`);
+    } else parts.push(`<div class="note">${this._t("no_maint")}</div>`);
+
+    const tiles = [];
+    const tempTile = (id, key, icon) => { const v = this._num(id); if (!id) return; tiles.push(`<div class="tile"><small><ha-icon icon="${icon}"></ha-icon>${this._t(key)}</small><b>${v !== undefined && v > -30 ? v + "°" : "—"}</b></div>`); };
+    const textTile = (id, key, icon, map) => { const s = this._st(id); if (!id) return; const val = !s || BAD.has(s.state) ? "—" : map ? map(s) : s.state; tiles.push(`<div class="tile ${s?.state === "on" ? "on" : ""}"><small><ha-icon icon="${icon}"></ha-icon>${this._t(key)}</small><b>${esc(val)}</b></div>`); };
+    const prob = this._st(r.problem);
+    if (r.problem) tiles.push(`<div class="tile ${prob?.state === "on" ? "bad" : ""}"><small><ha-icon icon="mdi:alert-circle-outline"></ha-icon>${this._t("fault")}</small><b>${!prob || BAD.has(prob.state) ? "—" : prob.state === "on" ? `${this._t("fault")} · ${this._t("code")} ${esc(prob.attributes?.fault_code ?? "?")}` : this._t("ok")}</b></div>`);
+    textTile(r.compressor, "compressor", "mdi:heat-pump-outline", (s) => this._t(s.state === "on" ? "running" : "idle"));
+    tempTile(r.return_air, "return_air", "mdi:thermometer");
+    tempTile(r.coil, "coil", "mdi:coolant-temperature");
+    tempTile(r.outdoor_temperature, "outdoor", "mdi:home-thermometer-outline");
+    const fanText = (s) => { const k = String(s.state).toLowerCase(); return ({ stopped: this._t("idle"), low: this._t("fan_low"), medium: this._t("fan_medium"), middle: this._t("fan_middle"), high: this._t("fan_high") })[k] ?? s.state; };
+    textTile(r.fan_speed, "indoor_fan", "mdi:fan", fanText);
+    textTile(r.outdoor_fan_speed, "outdoor_fan", "mdi:fan-chevron-up", fanText);
+    textTile(r.four_way_valve, "valve", "mdi:valve", (s) => (this._on ? this._t(s.state === "on" ? "valve_heat" : "valve_cool") : "—"));
+    if (tiles.length) parts.push(`<h3>${this._t("unit")}</h3><div class="grid">${tiles.join("")}</div>`);
+    return `<div class="panel">${parts.join("")}</div>`;
+  }
+
+  _quick() {
+    const f = this._filter();
+    const list = this._schedules || [];
+    let schedSub = this._t("no_sched_short");
+    const next = list.filter((x) => x.enabled !== false && x.timestamps?.length).map((x) => new Date(x.timestamps[x.next_entries?.[0] ?? 0])).filter((d) => !Number.isNaN(+d)).sort((a, b) => a - b)[0];
+    if (next) schedSub = this._t("next_run", { d: this._t("weekdays_short")[next.getDay()], t: `${pad(next.getHours())}:${pad(next.getMinutes())}` });
+    else if (list.length) schedSub = this._t("n_schedules", { n: list.length });
+    const maintSub = f.ratio === undefined ? "—" : `${this._t({ ok: "filter_ok", soon: "filter_soon", due: "filter_due" }[f.level])} · ${Math.round(f.ratio * 100)}%`;
+    const showMaint = this._maint.starts || this._maint.work_hours || this._maint.last_clean || Object.keys(this._roles).length;
+    return `<div class="quick">
+      <button class="qbtn" data-action="sheet" data-value="schedule"><ha-icon icon="mdi:calendar-clock"></ha-icon><span><b>${this._t("schedule")}</b><small>${esc(schedSub)}</small></span></button>
+      ${showMaint ? `<button class="qbtn lvl-${f.level}" data-action="sheet" data-value="maintenance"><ha-icon icon="mdi:wrench-outline"></ha-icon><span><b>${this._t("maintenance")}</b><small>${esc(maintSub)}</small></span>${f.level === "due" || f.level === "soon" ? `<i class="dot ${f.level}"></i>` : ""}</button>` : ""}
+    </div>`;
+  }
+
+  _sheetHtml() {
+    if (!this._sheet) return "";
+    const title = this._sheet === "schedule" ? (this._draft ? this._t(this._draft.id ? "edit" : "add") : this._t("schedules")) : this._t("maintenance");
+    const body = this._sheet === "schedule" ? this._scheduleTab() : this._maintenanceTab();
+    const dir = this._lang === "he" ? "rtl" : "ltr";
+    const acc = this._on ? MODE_COLOR[this._state.state] : "var(--primary-color)";
+    return `<div class="sheet-layer" role="presentation" dir="${dir}" style="--acc:${acc}"><button class="sheet-backdrop" data-action="close" aria-label="${this._t("close")}"></button>
+      <section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-handle"></div>
+        <header><button class="back" data-action="${this._draft ? "cancel" : "close"}"><ha-icon icon="mdi:chevron-left"></ha-icon><span>${this._t("back")}</span></button><h2>${esc(title)}</h2></header>
+        <div class="sheet-body">${body}</div></section></div>`;
+  }
+
+  get _layout() { return LAYOUTS.includes(this._config?.layout) ? this._config.layout : "full"; }
+  _tempValue() {
+    const s = this._state, t = this._target, cur = num(s?.attributes?.current_temperature);
+    const tempMode = this._on && ["cool", "heat", "heat_cool", "auto"].includes(s?.state);
+    return { tempMode, value: tempMode && t !== undefined ? t : cur, cur };
+  }
+  _steps(small) {
+    const { tempMode, value } = this._tempValue();
+    const dis = tempMode ? "" : "disabled";
+    return `<div class="${small ? "csteps" : "msteps"}"><button class="step" data-action="temp" data-value="-1" aria-label="-" ${dis}><ha-icon icon="mdi:minus"></ha-icon></button>
+      <b class="${small ? "cval" : "mval"}">${value !== undefined ? esc(value) + "°" : "—"}</b>
+      <button class="step" data-action="temp" data-value="1" aria-label="+" ${dis}><ha-icon icon="mdi:plus"></ha-icon></button></div>`;
+  }
+  _powerBtn(cls = "") {
+    return `<button class="power ${cls}" data-action="power" aria-label="${this._t(this._on ? "turn_off" : "turn_on")}" aria-pressed="${this._on}" ${this._available ? "" : "disabled"}><ha-icon icon="mdi:power"></ha-icon></button>`;
+  }
+  // Medium: name and status, power with -/+ and the target, mode icons, and the two pop-up buttons.
+  _mediumBody() {
+    const s = this._state, dis = !this._available ? "disabled" : "";
+    const modes = this._modes.map((m) => `<button data-action="mode" data-value="${m}" style="--m:${MODE_COLOR[m] || "var(--primary-color)"}" aria-pressed="${s?.state === m}" title="${esc(this._modeLabel(m))}" aria-label="${esc(this._modeLabel(m))}" ${dis}><ha-icon icon="${MODE_ICON[m] || "mdi:thermostat"}"></ha-icon></button>`).join("");
+    return `<div class="mrow">${this._powerBtn()}${this._steps(false)}</div>
+      ${modes ? `<div class="seg icons">${modes}</div>` : ""}
+      ${this._chips()}${this._quick()}`;
+  }
+  // Compact: one row. Tapping the icon or the name opens Home Assistant's details for the AC.
+  _compactRow(name) {
+    const s = this._state, f = this._filter();
+    const icon = (this._on && MODE_ICON[s?.state]) || "mdi:air-conditioner";
+    const dot = f.level === "due" || f.level === "soon" ? `<i class="dot ${f.level}"></i>` : "";
+    return `<div class="crow">
+      <button class="cicon" data-action="more" aria-label="${esc(name)}"><ha-icon icon="${icon}"></ha-icon>${dot}</button>
+      <button class="ctitle" data-action="more"><span class="name">${esc(name)}</span><span class="sub">${this._statusLine()}</span></button>
+      ${this._steps(true)}${this._powerBtn("small")}</div>`;
+  }
+
+  _render() {
+    if (!this._config) return;
+    if (this._dragging) return;
+    if (this._holding) { this._deferred = true; return; }
+    const s = this._state;
+    const lang = this._lang;
+    const dir = lang === "he" ? "rtl" : "ltr";
+    const name = this._config.name || s?.attributes?.friendly_name || this._entity || "";
+    const modeColor = MODE_COLOR[this._on ? s.state : "off"];
+    const focused = this.shadowRoot.activeElement;
+    if (focused && focused.tagName === "INPUT") return; // don't replace a time field while typing
+    const scroll = this.shadowRoot.querySelector(".sheet-body")?.scrollTop;
+    const layout = this._layout;
+    const body = !this._entity ? `<div class="note">${this._t("editor_entity")}</div>`
+      : layout === "medium" ? this._mediumBody()
+      : layout === "compact" ? ""
+      : this._controlTab() + this._quick();
+    const inner = layout === "compact" && this._entity ? this._compactRow(name)
+      : `<div class="head"><div class="title"><p class="name">${esc(name)}</p><div class="sub">${this._statusLine()}</div></div></div>
+        <div class="controls">${body}</div>`;
+    this.shadowRoot.innerHTML = `<style>${STYLES}</style>
+      <ha-card dir="${dir}" class="layout-${layout}" ${Number.isFinite(Number(this._config.grid_options?.rows)) ? "data-fixed" : ""} style="--mode-color:${this._on ? modeColor : "var(--primary-color)"}" data-on="${this._on}">
+        ${inner}
+        ${this._message && !this._sheet ? `<div class="msg" style="margin-top:12px">${esc(this._message)}</div>` : ""}
+      </ha-card>
+      ${this._sheetHtml()}`;
+    if (scroll) { const b = this.shadowRoot.querySelector(".sheet-body"); if (b) b.scrollTop = scroll; }
+    this._syncSheet();
+  }
+
+  // ---------- sheet: a pop-up over the card that scrolls with the page ----------
+  // The page keeps scrolling normally while a pop-up is open; the pop-up sits on the card and
+  // stays in view (sticky) while the card is on screen. Escape closes it.
+  _keys = (event) => {
+    if (event.key === "Escape") { this._sheet = undefined; this._draft = undefined; this._render(); }
+  };
+  _syncSheet() {
+    const open = Boolean(this._sheet);
+    if (open === Boolean(this._sheetOpen)) return;
+    this._sheetOpen = open;
+    if (open) window.addEventListener("keydown", this._keys);
+    else this._unlock();
+  }
+  _unlock() {
+    window.removeEventListener("keydown", this._keys);
+    this._sheetOpen = false;
+  }
+  disconnectedCallback() { this._unlock(); this._sheet = undefined; this._draft = undefined; }
+  connectedCallback() { if (this._sheet) { this._sheetOpen = false; this._syncSheet(); } }
+}
+
+// ---------- visual editor ----------
+class AcThermostatCardEditor extends HTMLElement {
+  setConfig(config) { this._config = { ...config }; this._render(); }
+  set hass(hass) { this._hass = hass; if (this._form) this._form.hass = hass; else this._render(); }
+  get _lang() { return langOf(this._config, this._hass); }
+  _schema() {
+    const t = (k) => tr(this._lang, k);
+    return [
+      { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
+      { type: "grid", name: "", schema: [
+        { name: "name", selector: { text: {} } },
+        { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: t("editor_auto") }, { value: "he", label: "עברית" }, { value: "en", label: "English" }] } } },
+        { name: "layout", selector: { select: { mode: "dropdown", options: [{ value: "full", label: t("layout_full") }, { value: "medium", label: t("layout_medium") }, { value: "compact", label: t("layout_compact") }] } } },
+      ] },
+      { type: "expandable", name: "maintenance", title: t("editor_maint"), icon: "mdi:air-filter", schema: [
+        { name: "starts", selector: { entity: { domain: ["counter", "sensor", "input_number"] } } },
+        { name: "work_hours", selector: { entity: { domain: ["sensor", "input_number"] } } },
+        { name: "last_clean", selector: { entity: { domain: ["input_datetime", "sensor"] } } },
+        { type: "grid", name: "", schema: [
+          { name: "starts_limit", selector: { number: { min: 1, max: 10000, mode: "box" } } },
+          { name: "hours_limit", selector: { number: { min: 1, max: 10000, mode: "box" } } },
+        ] },
+        { name: "reset", selector: { entity: { domain: "script" } } },
+      ] },
+      { type: "expandable", name: "entities", title: t("editor_sensors"), icon: "mdi:tune-variant", schema: [
+        ...["problem", "compressor", "four_way_valve"].map((name) => ({ name, selector: { entity: { domain: "binary_sensor" } } })),
+        ...["return_air", "coil", "outdoor_temperature", "fan_speed", "outdoor_fan_speed"].map((name) => ({ name, selector: { entity: { domain: ["sensor", "select"] } } })),
+      ] },
+      { type: "expandable", name: "schedule", title: t("editor_schedule"), icon: "mdi:calendar-clock", schema: [
+        { name: "tag", selector: { text: {} } },
+      ] },
+    ];
+  }
+  _render() {
+    if (!this._config) return;
+    const labels = { problem: "fault", compressor: "compressor", four_way_valve: "valve", return_air: "return_air", coil: "coil", outdoor_temperature: "outdoor", fan_speed: "indoor_fan", outdoor_fan_speed: "outdoor_fan", entity: "editor_entity", name: "editor_name", language: "editor_language", layout: "editor_layout", starts: "editor_starts", work_hours: "editor_hours", last_clean: "editor_last", starts_limit: "editor_starts_limit", hours_limit: "editor_hours_limit", reset: "editor_reset", tag: "editor_tag" };
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (s) => (labels[s.name] ? tr(this._lang, labels[s.name]) : s.title || s.name);
+      this._form.addEventListener("value-changed", (ev) => {
+        const v = { ...ev.detail.value };
+        for (const k of ["maintenance", "schedule", "entities"]) {
+          if (v[k]) { v[k] = Object.fromEntries(Object.entries(v[k]).filter(([, x]) => x !== "" && x !== undefined && x !== null)); if (!Object.keys(v[k]).length) delete v[k]; }
+        }
+        if (!v.name) delete v.name;
+        if (v.language === "auto") delete v.language;
+        this._config = v;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
+      });
+      this.appendChild(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.data = { language: "auto", ...this._config };
+    this._form.schema = this._schema();
+  }
+}
+
+if (!customElements.get(ACC_TAG)) customElements.define(ACC_TAG, AcThermostatCard);
+if (!customElements.get(`${ACC_TAG}-editor`)) customElements.define(`${ACC_TAG}-editor`, AcThermostatCardEditor);
+window.customCards = window.customCards || [];
+if (!window.customCards.some((c) => c.type === ACC_TAG)) window.customCards.push({ type: ACC_TAG, name: "AC Thermostat Card", description: "Air conditioner thermostat with schedules and a maintenance panel", preview: true });
+console.info(`%c AC-THERMOSTAT-CARD %c ${ACC_VERSION} `, "background:#4fa3ff;color:#fff;font-weight:700", "");
