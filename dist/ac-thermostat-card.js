@@ -36,7 +36,7 @@ function paintShadow(root, html) {
   children(root, tpl.content);
 }
 
-const ACC_VERSION = "1.0.6";
+const ACC_VERSION = "1.0.7";
 const ACC_TAG = "ac-thermostat-card";
 const BAD = new Set(["unknown", "unavailable", ""]);
 const MODE_ORDER = ["cool", "heat", "dry", "fan_only", "heat_cool", "auto"];
@@ -80,7 +80,7 @@ const STRINGS = {
     filter: "Filter", starts: "Starts", work_hours: "Work hours", last_clean: "Last cleaned", days_ago: "{n} days ago", today: "Today", yesterday: "Yesterday",
     filter_ok: "Filter is fine", filter_soon: "Clean the filter soon", filter_due: "Filter needs cleaning",
     cleaned: "Filter cleaned", confirm_clean: "Tap again to confirm", done: "Saved",
-    unit: "Unit", return_air: "Return air", coil: "Coil", outdoor: "Outdoor", indoor_fan: "Indoor fan", outdoor_fan: "Outdoor fan", valve: "4-way valve", valve_heat: "Heating", valve_cool: "Cooling",
+    unit: "Unit", return_air: "Return air", coil: "Coil", outdoor: "Outdoor", indoor_fan: "Indoor fan", outdoor_fan: "Outdoor fan", valve: "4-way valve", valve_heat: "Heating", valve_cool: "Cooling", valve_closed: "Closed", not_measured: "Not measured",
     no_maint: "No maintenance entities set. Add them in the card editor.",
     schedules: "Weekly schedules", add: "Add schedule", edit: "Edit", delete: "Delete", save: "Save", cancel: "Cancel", enabled: "On", disabled: "Off",
     from: "From", to: "To", days: "Days", every_day: "Every day", weekdays_short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -102,7 +102,7 @@ const STRINGS = {
     filter: "פילטר", starts: "הפעלות", work_hours: "שעות עבודה", last_clean: "ניקוי אחרון", days_ago: "לפני {n} ימים", today: "היום", yesterday: "אתמול",
     filter_ok: "הפילטר תקין", filter_soon: "מומלץ לנקות בקרוב", filter_due: "נדרש ניקוי פילטר",
     cleaned: "ניקיתי את הפילטר", confirm_clean: "הקש שוב לאישור", done: "נשמר",
-    unit: "מצב היחידה", return_air: "אוויר חוזר", coil: "סליל", outdoor: "חוץ", indoor_fan: "מאוורר פנימי", outdoor_fan: "מאוורר חיצוני", valve: "שסתום 4 דרכים", valve_heat: "חימום", valve_cool: "קירור",
+    unit: "מצב היחידה", return_air: "אוויר חוזר", coil: "סליל", outdoor: "חוץ", indoor_fan: "מאוורר פנימי", outdoor_fan: "מאוורר חיצוני", valve: "שסתום 4 דרכים", valve_heat: "חימום", valve_cool: "קירור", valve_closed: "סגור", not_measured: "לא נמדד",
     no_maint: "לא הוגדרו ישויות תחזוקה. אפשר להוסיף אותן בעורך הכרטיס.",
     schedules: "תזמונים שבועיים", add: "הוספת תזמון", edit: "עריכה", delete: "מחיקה", save: "שמירה", cancel: "ביטול", enabled: "פעיל", disabled: "כבוי",
     from: "מ־", to: "עד", days: "ימים", every_day: "כל יום", weekdays_short: ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"],
@@ -275,30 +275,32 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 [aria-checked=true] .switch{background:var(--acc)}
 [aria-checked=true] .switch::after{inset-inline-start:21px}
 .panel{display:grid;gap:10px;margin-top:12px}
-.box{padding:14px;border-radius:18px;background:var(--secondary-background-color,#f4f4f4)}
+.box{padding:14px;border-radius:16px;background:var(--secondary-background-color,#f4f4f4)}
 .filter{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
-.ring{position:relative;width:84px;height:84px}
-.ring svg{width:84px;height:84px;transform:rotate(-90deg)}
+.ring{position:relative;width:78px;height:78px}
+.ring svg{width:78px;height:78px;transform:rotate(-90deg)}
 .ring .t{stroke:var(--divider-color,#ddd);fill:none;stroke-width:8}
 .ring .f{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .5s}
-.ring span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:17px}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:16px}
 .lvl-ok{--lvl:var(--success-color,#43a047)}.lvl-soon{--lvl:var(--warning-color,#f0a020)}.lvl-due{--lvl:var(--error-color,#db4437)}.lvl-unknown{--lvl:var(--disabled-text-color,#999)}
 .ring .f{stroke:var(--lvl)}
-.fstatus{font-weight:600;color:var(--lvl)}
+.fstatus{font-weight:600;font-size:14px;color:var(--lvl)}
 .rows{display:grid;gap:4px;margin-top:6px;font-size:13px;color:var(--secondary-text-color)}
 .rows div{display:flex;justify-content:space-between;gap:8px}
 .rows b,.t1,.ltr{direction:ltr;unicode-bidi:isolate}
 .rows b{color:var(--primary-text-color);font-weight:600;font-variant-numeric:tabular-nums}
 .bar{height:6px;border-radius:3px;background:var(--divider-color,#ddd);overflow:hidden;margin-top:3px}
 .bar i{display:block;height:100%;background:var(--lvl);border-radius:3px}
-.action-btn{width:100%;margin-top:12px;padding:11px;border-radius:14px;background:var(--acc);color:var(--text-primary-color,#fff);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+.action-btn{width:100%;margin-top:12px;padding:9px;border-radius:12px;font-size:13px;background:var(--acc);color:var(--text-primary-color,#fff);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+.box .action-btn{width:fit-content;min-width:44%;margin-inline:auto;padding:8px 22px;border-radius:999px}
 .action-btn.ghost{background:transparent;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent)}
 .action-btn.confirm{background:var(--warning-color,#f0a020)}
+/* Unit status: compact tiles, the name and its value on one line. */
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.tile{padding:10px 12px;border-radius:14px;background:var(--card-background-color,#fff);display:flex;flex-direction:column;gap:2px}
-.tile small{font-size:12px;color:var(--secondary-text-color);display:flex;align-items:center;gap:5px}
-.tile small ha-icon{--mdc-icon-size:15px}
-.tile b{font-size:15px;font-variant-numeric:tabular-nums}
+.tile{min-width:0;padding:11px 12px;border-radius:12px;background:var(--card-background-color,#fff);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tile small{min-width:0;font-size:12px;color:var(--secondary-text-color);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small ha-icon{--mdc-icon-size:14px;flex:none}
+.tile b{flex:none;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tile.bad b{color:var(--error-color,#db4437)}
 .tile.on b{color:var(--acc)}
 .sched{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:var(--secondary-background-color,#f4f4f4)}
@@ -336,24 +338,41 @@ ha-card[data-pending=true] .controls{opacity:.75}
 .qbtn:hover{box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
 .qbtn .dot{position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--warning-color,#f0a020)}
 .qbtn .dot.due{background:var(--error-color,#db4437)}
-/* The pop-up sits on the card itself: centred on the whole card, and as tall as the card at most,
-   whether or not all of the card is on screen. */
-.sheet-layer{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:var(--ha-card-border-radius,24px);overflow:clip}
+/* The pop-up sits on the card: as wide as the card (a 6px edge stays visible), as tall as its
+   content needs, up to the card's full height; centred on the card. */
+.sheet-layer{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:6px;border-radius:var(--ha-card-border-radius,24px);overflow:clip}
 /* The card stays visible around the pop-up: no dimming or blur behind it. */
 .sheet-backdrop{position:absolute;inset:0;border-radius:inherit;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;cursor:default}
 /* Covers exactly the card. Surface and blur come from the theme: --card-popup-background, then the dialog surface; without either, 60% of the card colour with a 10px blur. */
-.sheet{position:relative;margin:0;width:min(520px,100%);max-height:100%;color:var(--primary-text-color);font-family:var(--ha-font-family-body,inherit);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--ha-card-border-radius,24px);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.25));background:var(--card-popup-background, var(--ha-dialog-surface-background, color-mix(in srgb, var(--card-background-color,#fff) 60%, transparent)));-webkit-backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));box-shadow:var(--dialog-box-shadow,0 12px 32px rgba(0,0,0,.3));animation:acc-in .2s ease-out}
+.sheet{position:relative;margin:0;width:100%;max-height:100%;color:var(--primary-text-color);font-family:var(--ha-font-family-body,inherit);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--ha-card-border-radius,24px);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.25));background:var(--card-popup-background, var(--ha-dialog-surface-background, color-mix(in srgb, var(--card-background-color,#fff) 60%, transparent)));-webkit-backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));box-shadow:var(--dialog-box-shadow,0 12px 32px rgba(0,0,0,.3));animation:acc-in .2s ease-out}
 @keyframes acc-in{from{transform:scale(.985);opacity:0}to{transform:none;opacity:1}}
-.sheet header{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 16px 8px}
+/* Back and the title share one line, so the pop-up content gets the height. */
+.sheet header{display:flex;flex-direction:row;align-items:center;gap:10px;padding:10px 14px 6px}
 .back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-inline-start:-6px;padding:4px 12px 4px 4px;border-radius:999px;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent);font-weight:600}
 .back ha-icon{--mdc-icon-size:22px}
-@media (max-width:520px){.sheet-layer{padding:8px}.sheet header{padding:10px 12px 6px}.sheet-body{padding:4px 12px 14px}}
+@media (max-width:520px){.sheet-layer{padding:6px}.sheet header{padding:8px 12px 4px}.sheet-body{padding:4px 12px 14px}}
 .back:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 [dir=rtl] .back ha-icon{transform:scaleX(-1)}
-.sheet h2{margin:0;font-size:17px;font-weight:600}
+.sheet h2{margin:0;font-size:16px;font-weight:600}
+.sheet-body h3{margin:16px 0 8px}
 .sheet-handle{display:none}
-.sheet-body{overflow:auto;overscroll-behavior:auto;padding:4px 16px 16px}
+.sheet-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:auto;padding:4px 16px 16px}
 .sheet-body .panel{margin-top:4px}
+/* Maintenance is a small pop-up, as tall as its content: a compact filter box and the unit status. */
+.maint{gap:8px}
+.maint .box{padding:10px 12px}
+.maint .filter{gap:12px}
+.maint .ring,.maint .ring svg{width:54px;height:54px}
+.maint .ring span{font-size:13px}
+.maint .fstatus{font-size:13px}
+.maint .rows{gap:2px;margin-top:4px;font-size:12px}
+.maint .box .action-btn{margin-top:8px;padding:6px 16px;font-size:12px;min-width:0}
+.maint h3{margin:4px 0 0;font-size:13px}
+.maint .grid{gap:6px}
+.maint .tile{padding:7px 10px}
+.maint .tile b{font-size:12px}
+/* A long value (e.g. "Not measured") takes the whole row, so its name isn't cut off. */
+.maint .tile.wide{grid-column:1/-1}
 /* Like Home Assistant's own climate mode buttons: icons stay neutral, the selected mode is filled with its colour. */
 .seg [data-action=mode][aria-pressed=true],.seg [data-action=dmode][aria-pressed=true]{background:var(--m);color:var(--text-primary-color,#fff)}
 .seg [data-action=mode]:not([aria-pressed=true]):not(:disabled):hover,.seg [data-action=dmode]:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--m) 16%,transparent)}
@@ -801,7 +820,8 @@ class AcThermostatCard extends HTMLElement {
     } else parts.push(`<div class="note">${this._t("no_maint")}</div>`);
 
     const tiles = [];
-    const tempTile = (id, key, icon) => { const v = this._num(id); if (!id) return; tiles.push(`<div class="tile"><small><ha-icon icon="${icon}"></ha-icon>${this._t(key)}</small><b>${v !== undefined && v > -30 ? v + "°" : "—"}</b></div>`); };
+    // The unit reports -30° when it has no reading (e.g. the outdoor unit is not running).
+    const tempTile = (id, key, icon) => { const v = this._num(id); if (!id) return; const val = v === undefined ? "—" : v > -30 ? `<span class="ltr">${v}°</span>` : esc(this._t("not_measured")); tiles.push(`<div class="tile${v !== undefined && v <= -30 ? " wide" : ""}"><small><ha-icon icon="${icon}"></ha-icon>${this._t(key)}</small><b>${val}</b></div>`); };
     const textTile = (id, key, icon, map) => { const s = this._st(id); if (!id) return; const val = !s || BAD.has(s.state) ? "—" : map ? map(s) : s.state; tiles.push(`<div class="tile ${s?.state === "on" ? "on" : ""}"><small><ha-icon icon="${icon}"></ha-icon>${this._t(key)}</small><b>${esc(val)}</b></div>`); };
     const prob = this._st(r.problem);
     if (r.problem) tiles.push(`<div class="tile ${prob?.state === "on" ? "bad" : ""}"><small><ha-icon icon="mdi:alert-circle-outline"></ha-icon>${this._t("fault")}</small><b>${!prob || BAD.has(prob.state) ? "—" : prob.state === "on" ? `${this._t("fault")} · ${this._t("code")} ${esc(prob.attributes?.fault_code ?? "?")}` : this._t("ok")}</b></div>`);
@@ -812,9 +832,13 @@ class AcThermostatCard extends HTMLElement {
     const fanText = (s) => { const k = String(s.state).toLowerCase(); return ({ stopped: this._t("idle"), low: this._t("fan_low"), medium: this._t("fan_medium"), middle: this._t("fan_middle"), high: this._t("fan_high") })[k] ?? s.state; };
     textTile(r.fan_speed, "indoor_fan", "mdi:fan", fanText);
     textTile(r.outdoor_fan_speed, "outdoor_fan", "mdi:fan-chevron-up", fanText);
-    textTile(r.four_way_valve, "valve", "mdi:valve", (s) => (this._on ? this._t(s.state === "on" ? "valve_heat" : "valve_cool") : "—"));
-    if (tiles.length) parts.push(`<h3>${this._t("unit")}</h3><div class="grid">${tiles.join("")}</div>`);
-    return `<div class="panel">${parts.join("")}</div>`;
+    textTile(r.four_way_valve, "valve", "mdi:valve", (s) => this._t(!this._on ? "valve_closed" : s.state === "on" ? "valve_heat" : "valve_cool"));
+    // Two tiles per row; full-width tiles go last, and an odd last tile takes the whole row, so no row has a gap.
+    const isWide = (t) => t.startsWith('<div class="tile wide');
+    const narrow = tiles.filter((t) => !isWide(t)), wide = tiles.filter(isWide);
+    if (narrow.length % 2) narrow.push(narrow.pop().replace('<div class="tile', '<div class="tile wide'));
+    if (tiles.length) parts.push(`<h3>${this._t("unit")}</h3><div class="grid">${[...narrow, ...wide].join("")}</div>`);
+    return `<div class="panel maint">${parts.join("")}</div>`;
   }
 
   _quick() {
