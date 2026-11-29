@@ -36,16 +36,7 @@ function paintShadow(root, html) {
   children(root, tpl.content);
 }
 
-// Bottom edge of Home Assistant's fixed dashboard top bar, so a pop-up never sits under it.
-function topBarBottom() {
-  const main = document.querySelector("home-assistant")?.shadowRoot?.querySelector("home-assistant-main");
-  const panel = main?.shadowRoot?.querySelector("partial-panel-resolver ha-panel-lovelace");
-  const header = panel?.shadowRoot?.querySelector("hui-root")?.shadowRoot?.querySelector(".header");
-  if (!header || getComputedStyle(header).position !== "fixed") return 0;
-  return Math.max(0, header.getBoundingClientRect().bottom);
-}
-
-const ACC_VERSION = "1.0.5";
+const ACC_VERSION = "1.0.6";
 const ACC_TAG = "ac-thermostat-card";
 const BAD = new Set(["unknown", "unavailable", ""]);
 const MODE_ORDER = ["cool", "heat", "dry", "fan_only", "heat_cool", "auto"];
@@ -345,20 +336,18 @@ ha-card[data-pending=true] .controls{opacity:.75}
 .qbtn:hover{box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
 .qbtn .dot{position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--warning-color,#f0a020)}
 .qbtn .dot.due{background:var(--error-color,#db4437)}
-.sheet-layer{position:absolute;inset:0;z-index:1;padding:12px;border-radius:var(--ha-card-border-radius,24px);overflow:clip}
+/* The pop-up sits on the card itself: centred on the whole card, and as tall as the card at most,
+   whether or not all of the card is on screen. */
+.sheet-layer{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:var(--ha-card-border-radius,24px);overflow:clip}
 /* The card stays visible around the pop-up: no dimming or blur behind it. */
 .sheet-backdrop{position:absolute;inset:0;border-radius:inherit;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;cursor:default}
-/* The card measures its parts hidden above and below the screen: added to the layer's padding,
-   they centre the pop-up on the part of the card that is on screen. */
-:host([sheet-centred]) .sheet-layer{display:flex;align-items:center;justify-content:center;padding:calc(var(--acc-sheet-hidden-top,0px) + 12px) 12px calc(var(--acc-sheet-hidden-bottom,0px) + 12px)}
-:host([sheet-centred]) .sheet{position:relative;top:auto;margin:0;max-height:100%}
 /* Covers exactly the card. Surface and blur come from the theme: --card-popup-background, then the dialog surface; without either, 60% of the card colour with a 10px blur. */
-.sheet{position:sticky;top:calc(var(--header-height,56px) + 12px);margin:0 auto;width:min(520px,100%);max-height:min(100%,calc(100dvh - var(--header-height,56px) - 130px));color:var(--primary-text-color);font-family:var(--ha-font-family-body,inherit);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--ha-card-border-radius,24px);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.25));background:var(--card-popup-background, var(--ha-dialog-surface-background, color-mix(in srgb, var(--card-background-color,#fff) 60%, transparent)));-webkit-backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));box-shadow:var(--dialog-box-shadow,0 12px 32px rgba(0,0,0,.3));animation:acc-in .2s ease-out}
+.sheet{position:relative;margin:0;width:min(520px,100%);max-height:100%;color:var(--primary-text-color);font-family:var(--ha-font-family-body,inherit);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--ha-card-border-radius,24px);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.25));background:var(--card-popup-background, var(--ha-dialog-surface-background, color-mix(in srgb, var(--card-background-color,#fff) 60%, transparent)));-webkit-backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));box-shadow:var(--dialog-box-shadow,0 12px 32px rgba(0,0,0,.3));animation:acc-in .2s ease-out}
 @keyframes acc-in{from{transform:scale(.985);opacity:0}to{transform:none;opacity:1}}
 .sheet header{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 16px 8px}
 .back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-inline-start:-6px;padding:4px 12px 4px 4px;border-radius:999px;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent);font-weight:600}
 .back ha-icon{--mdc-icon-size:22px}
-@media (max-width:520px){.sheet-layer{padding:8px}:host([sheet-centred]) .sheet-layer{padding:calc(var(--acc-sheet-hidden-top,0px) + 8px) 8px calc(var(--acc-sheet-hidden-bottom,0px) + 8px)}.sheet header{padding:10px 12px 6px}.sheet-body{padding:4px 12px 14px}}
+@media (max-width:520px){.sheet-layer{padding:8px}.sheet header{padding:10px 12px 6px}.sheet-body{padding:4px 12px 14px}}
 .back:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 [dir=rtl] .back ha-icon{transform:scaleX(-1)}
 .sheet h2{margin:0;font-size:17px;font-weight:600}
@@ -921,29 +910,17 @@ class AcThermostatCard extends HTMLElement {
   }
 
   // ---------- sheet: a pop-up over the card ----------
-  // The pop-up opens in the middle of the part of the card that is on screen and then stays in
-  // that place on the card: the page keeps scrolling, and the pop-up moves with the card.
+  // The pop-up opens in the middle of the card (or as tall as the card, when its content needs
+  // it) and stays there: the page keeps scrolling, and the pop-up moves with the card.
   // Escape closes it.
   _keys = (event) => {
     if (event.key === "Escape") { this._sheet = undefined; this._draft = undefined; this._render(); }
   };
-  // The card's parts hidden above (under the top bar) and below the screen, measured when the
-  // pop-up opens: added to the layer's padding, they centre the pop-up on what is on screen.
-  _sheetInset() {
-    const rect = this.getBoundingClientRect();
-    const height = window.innerHeight || document.documentElement.clientHeight;
-    const hiddenTop = Math.max(0, Math.min(rect.height, Math.max(rect.top, topBarBottom()) - rect.top));
-    const hiddenBottom = Math.max(0, Math.min(rect.height - hiddenTop, rect.bottom - Math.min(rect.bottom, height)));
-    this.style.setProperty("--acc-sheet-hidden-top", `${Math.round(hiddenTop)}px`);
-    this.style.setProperty("--acc-sheet-hidden-bottom", `${Math.round(hiddenBottom)}px`);
-    this.setAttribute("sheet-centred", "");
-  }
   _syncSheet() {
     const open = Boolean(this._sheet);
     if (open === Boolean(this._sheetOpen)) return;
     this._sheetOpen = open;
     if (!open) { this._unlock(); return; }
-    this._sheetInset();
     window.addEventListener("keydown", this._keys);
   }
   _unlock() {
