@@ -2,47 +2,38 @@
  * control (dial, mode, fan, preset), weekly schedules (Scheduler integration)
  * and a maintenance panel (filter starts / work hours / last cleaning, fault
  * and unit diagnostics). English and Hebrew. Only standard HA services are used. */
-// Update the card without replacing its <ha-card>. Themes style cards through card-mod,
-// which attaches to the card's ha-card once and keeps its styles in the shadow root;
-// rebuilding the whole shadow root dropped both, so the card lost the theme's glass.
-// Only what changed is replaced. The card's buttons and the <style> element stay in place
-// when a pop-up opens, closes or changes page: replacing them made every button flash white
-// (drawn unstyled for a moment) on top of the theme's glass.
+// Update the card in place instead of rebuilding it. Themes style cards through card-mod,
+// which attaches to the card's ha-card once and keeps its styles in the shadow root, so the
+// ha-card must stay. Everything else is updated node by node as well: an element whose tag is
+// unchanged is kept and only its changed attributes and text are written, so a state change
+// (or opening a pop-up) no longer replaces every button, icon and the <style>. Replacing them
+// made the buttons flash white (drawn unstyled for a moment) on top of the theme's glass.
+// Form fields are replaced only when their markup changes, so their typed value follows the
+// markup exactly as before.
 function paintShadow(root, html) {
-  const markup = (n) => n.outerHTML ?? n.textContent;
-  const card = root.children ? [...root.children].find((n) => n.localName === "ha-card") : null;
-  if (!card) {
+  if (!root.children || ![...root.children].some((n) => n.localName === "ha-card")) {
     root.innerHTML = html;
-    for (const n of root.childNodes ?? []) n.__painted = markup(n);
-    const first = root.children ? [...root.children].find((n) => n.localName === "ha-card") : null;
-    if (first) first.__paintedInner = first.innerHTML;
     return;
   }
   const tpl = document.createElement("template");
   tpl.innerHTML = html;
-  const nodes = [...tpl.content.childNodes];
-  const next = nodes.find((n) => n.localName === "ha-card");
-  if (!next) { root.innerHTML = html; return; }
-  for (const a of [...card.attributes]) if (!next.hasAttribute(a.name)) card.removeAttribute(a.name);
-  for (const a of [...next.attributes]) if (card.getAttribute(a.name) !== a.value) card.setAttribute(a.name, a.value);
-  const inner = next.innerHTML;
-  if (card.__paintedInner !== inner) { card.replaceChildren(...next.childNodes); card.__paintedInner = inner; }
-  // The nodes before and after the card (the <style>, a pop-up): keep each one whose markup
-  // is unchanged, replace the others, drop the extra ones.
-  const at = nodes.indexOf(next);
-  const ours = [...root.childNodes].filter((n) => n.localName !== "card-mod");
-  const ci = ours.indexOf(card);
-  const reconcile = (have, want, place) => {
-    want.forEach((w, i) => {
-      const m = markup(w);
-      if (have[i] && have[i].__painted === m) return;
-      w.__painted = m;
-      if (have[i]) have[i].replaceWith(w); else place(w);
-    });
-    for (const h of have.slice(want.length)) h.remove();
+  const ours = (parent) => [...parent.childNodes].filter((n) => n.localName !== "card-mod");
+  const isField = (n) => n.localName === "input" || n.localName === "select" || n.localName === "textarea";
+  const sync = (have, want) => {
+    if (have.nodeType !== want.nodeType || have.localName !== want.localName) { have.replaceWith(want); return; }
+    if (have.nodeType !== 1) { if (have.nodeValue !== want.nodeValue) have.nodeValue = want.nodeValue; return; }
+    if (isField(have)) { if (have.outerHTML !== want.outerHTML) have.replaceWith(want); return; }
+    for (const a of [...have.attributes]) if (!want.hasAttribute(a.name)) have.removeAttribute(a.name);
+    for (const a of [...want.attributes]) if (have.getAttribute(a.name) !== a.value) have.setAttribute(a.name, a.value);
+    children(have, want);
   };
-  reconcile(ours.slice(0, ci), nodes.slice(0, at), (w) => card.before(w));
-  reconcile(ours.slice(ci + 1), nodes.slice(at + 1), (w) => root.append(w));
+  const children = (have, want) => {
+    const next = ours(want);
+    const current = ours(have);
+    next.forEach((w, i) => { if (current[i]) sync(current[i], w); else have.append(w); });
+    for (const extra of current.slice(next.length)) extra.remove();
+  };
+  children(root, tpl.content);
 }
 
 // Bottom edge of Home Assistant's fixed dashboard top bar, so a pop-up never sits under it.
@@ -54,7 +45,7 @@ function topBarBottom() {
   return Math.max(0, header.getBoundingClientRect().bottom);
 }
 
-const ACC_VERSION = "1.0.4";
+const ACC_VERSION = "1.0.5";
 const ACC_TAG = "ac-thermostat-card";
 const BAD = new Set(["unknown", "unavailable", ""]);
 const MODE_ORDER = ["cool", "heat", "dry", "fan_only", "heat_cool", "auto"];
@@ -736,8 +727,6 @@ class AcThermostatCard extends HTMLElement {
     d.querySelector(".dial-svg")?.remove();
     d.insertAdjacentHTML("afterbegin", this._dialSvg());
     d.querySelector(".center").innerHTML = this._dialCenter();
-    const card = this.shadowRoot.querySelector("ha-card");
-    if (card) card.__paintedInner = undefined;
   }
 
   _controlTab() {
