@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.6 — 2026-11-29
+
+Pop-ups open in the middle of the whole card, or as tall as the card when their content needs it, even when part of the card is off screen. See docs/releases/v1.0.6.md.
+
 ## v1.0.5 — 2026-11-29
 
 No more flashing when the card updates: it updates only what changed, so its buttons, icons and styles stay in place on every state change. See docs/releases/v1.0.5.md.
