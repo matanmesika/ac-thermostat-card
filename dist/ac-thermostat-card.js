@@ -36,7 +36,7 @@ function paintShadow(root, html) {
   children(root, tpl.content);
 }
 
-const ACC_VERSION = "1.0.7";
+const ACC_VERSION = "1.0.8";
 const ACC_TAG = "ac-thermostat-card";
 const BAD = new Set(["unknown", "unavailable", ""]);
 const MODE_ORDER = ["cool", "heat", "dry", "fan_only", "heat_cool", "auto"];
@@ -87,7 +87,7 @@ const STRINGS = {
     no_schedules: "No schedules yet.", need_scheduler: "Install the Scheduler integration (nielsfaber/scheduler-component) to use schedules.",
     pick_day: "Pick at least one day", bad_time: "End time must be after start time", confirm_delete: "Tap again to delete",
     next: "Next", error: "Something went wrong", close: "Close", back: "Back", next_run: "Next: {d} {t}", n_schedules: "{n} schedules", no_sched_short: "None yet",
-    editor_entity: "Air conditioner (climate)", editor_name: "Name", editor_language: "Language", editor_layout: "Layout", layout_full: "Full", layout_medium: "Medium", layout_compact: "Compact row", editor_auto: "Automatic",
+    editor_entity: "Air conditioner (climate)", editor_name: "Name", editor_logo: "Logo (optional, local URL)", editor_language: "Language", editor_layout: "Layout", layout_full: "Full", layout_medium: "Medium", layout_compact: "Compact row", editor_auto: "Automatic",
     editor_sensors: "Sensors (optional, found automatically)", editor_maint: "Maintenance", editor_starts: "Starts counter", editor_hours: "Work hours sensor", editor_last: "Last cleaning (date/time)",
     editor_starts_limit: "Clean after starts", editor_hours_limit: "Clean after work hours", editor_reset: "Reset script (optional)",
     editor_schedule: "Schedules", editor_tag: "Schedule tag",
@@ -109,7 +109,7 @@ const STRINGS = {
     no_schedules: "אין עדיין תזמונים.", need_scheduler: "כדי להשתמש בתזמונים צריך להתקין את האינטגרציה Scheduler (nielsfaber/scheduler-component).",
     pick_day: "בחר לפחות יום אחד", bad_time: "שעת הסיום חייבת להיות אחרי שעת ההתחלה", confirm_delete: "הקש שוב למחיקה",
     next: "הבא", error: "משהו השתבש", close: "סגירה", back: "חזרה", next_run: "הבא: {d} {t}", n_schedules: "{n} תזמונים", no_sched_short: "אין עדיין",
-    editor_entity: "מזגן (climate)", editor_name: "שם", editor_language: "שפה", editor_layout: "תצוגה", layout_full: "מלאה", layout_medium: "בינונית", layout_compact: "שורה קטנה", editor_auto: "אוטומטי",
+    editor_entity: "מזגן (climate)", editor_name: "שם", editor_logo: "לוגו (אופציונלי, כתובת מקומית)", editor_language: "שפה", editor_layout: "תצוגה", layout_full: "מלאה", layout_medium: "בינונית", layout_compact: "שורה קטנה", editor_auto: "אוטומטי",
     editor_sensors: "חיישנים (רשות, מזוהים אוטומטית)", editor_maint: "תחזוקה", editor_starts: "מונה הפעלות", editor_hours: "חיישן שעות עבודה", editor_last: "ניקוי אחרון (תאריך ושעה)",
     editor_starts_limit: "ניקוי אחרי הפעלות", editor_hours_limit: "ניקוי אחרי שעות עבודה", editor_reset: "סקריפט איפוס (רשות)",
     editor_schedule: "תזמונים", editor_tag: "תגית תזמון",
@@ -135,6 +135,7 @@ function tr(lang, key, vars) {
 function validateConfig(config) {
   if (!config || typeof config !== "object") throw new Error("Invalid configuration");
   if (config.entity && !/^climate\.[a-z0-9_]+$/.test(config.entity)) throw new Error("entity must be a climate entity");
+  if (config.logo !== undefined && (typeof config.logo !== "string" || !/^\/(?:local|api|hacsfiles)\/[^?#\s]+(?:\?[^#]*)?$/.test(config.logo))) throw new Error("logo must be a local /local/, /api/ or /hacsfiles/ URL");
   if (config.language && !["auto", "he", "en"].includes(config.language)) throw new Error("language must be auto, he or en");
   const m = config.maintenance || {};
   if (m.starts && !/^(counter|sensor|input_number)\./.test(m.starts)) throw new Error("maintenance.starts must be a counter, sensor or input_number");
@@ -227,6 +228,7 @@ button:disabled{opacity:.45;cursor:default}
 button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .head{display:flex;align-items:center;gap:12px}
 .head .title{flex:1;min-width:0}
+.head .badge{flex:none;width:40px;height:40px;border-radius:10px;overflow:hidden}.head .badge img{display:block;width:100%;height:100%;object-fit:cover}
 .name{font-size:18px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:13px;color:var(--secondary-text-color);margin-top:2px}
 .sub b{color:var(--acc);font-weight:600}
@@ -536,7 +538,7 @@ class AcThermostatCard extends HTMLElement {
     const cur = num(s.attributes.current_temperature);
     const ot = this._num(this._roles?.outdoor_temperature);
     const curTxt = (cur !== undefined ? ` · ${this._t("now")} <span class="ltr">${cur}°</span>` : "") + (ot !== undefined && ot > -30 ? ` · ${this._t("outdoor")} <span class="ltr">${ot}°</span>` : "");
-    if (s.state === "off") return `<b>${this._t("is_off")}</b>${curTxt}`;
+    if (s.state === "off") return `<span>${this._t("is_off")}</span>${curTxt}`; // plain text when off, no accent colour
     const t = this._target;
     const lead = { cool: "cooling_to", heat: "heating_to", heat_cool: "auto_to", auto: "auto_to" }[s.state];
     const main = lead && t !== undefined ? `${this._t(lead)}${t}°` : s.state === "dry" ? this._t("drying") : this._t("fan_running");
@@ -921,7 +923,7 @@ class AcThermostatCard extends HTMLElement {
       : layout === "compact" ? ""
       : this._controlTab() + this._quick();
     const inner = layout === "compact" && this._entity ? this._compactRow(name)
-      : `<div class="head"><div class="title"><p class="name">${esc(name)}</p><div class="sub">${this._statusLine()}</div></div></div>
+      : `<div class="head">${this._config.logo ? `<div class="badge"><img src="${esc(this._config.logo)}" alt=""></div>` : ""}<div class="title"><p class="name">${esc(name)}</p><div class="sub">${this._statusLine()}</div></div></div>
         <div class="controls">${body}</div>`;
     paintShadow(this.shadowRoot, `<style>${STYLES}</style>
       <ha-card dir="${dir}" class="layout-${layout}" ${Number.isFinite(Number(this._config.grid_options?.rows)) ? "data-fixed" : ""} style="--mode-color:${this._on ? modeColor : "var(--primary-color)"}" data-on="${this._on}">
@@ -966,6 +968,7 @@ class AcThermostatCardEditor extends HTMLElement {
       { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
       { type: "grid", name: "", schema: [
         { name: "name", selector: { text: {} } },
+        { name: "logo", selector: { text: {} } },
         { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: t("editor_auto") }, { value: "he", label: "עברית" }, { value: "en", label: "English" }] } } },
         { name: "layout", selector: { select: { mode: "dropdown", options: [{ value: "full", label: t("layout_full") }, { value: "medium", label: t("layout_medium") }, { value: "compact", label: t("layout_compact") }] } } },
       ] },
@@ -990,7 +993,7 @@ class AcThermostatCardEditor extends HTMLElement {
   }
   _render() {
     if (!this._config) return;
-    const labels = { problem: "fault", compressor: "compressor", four_way_valve: "valve", return_air: "return_air", coil: "coil", outdoor_temperature: "outdoor", fan_speed: "indoor_fan", outdoor_fan_speed: "outdoor_fan", entity: "editor_entity", name: "editor_name", language: "editor_language", layout: "editor_layout", starts: "editor_starts", work_hours: "editor_hours", last_clean: "editor_last", starts_limit: "editor_starts_limit", hours_limit: "editor_hours_limit", reset: "editor_reset", tag: "editor_tag" };
+    const labels = { problem: "fault", compressor: "compressor", four_way_valve: "valve", return_air: "return_air", coil: "coil", outdoor_temperature: "outdoor", fan_speed: "indoor_fan", outdoor_fan_speed: "outdoor_fan", entity: "editor_entity", name: "editor_name", logo: "editor_logo", language: "editor_language", layout: "editor_layout", starts: "editor_starts", work_hours: "editor_hours", last_clean: "editor_last", starts_limit: "editor_starts_limit", hours_limit: "editor_hours_limit", reset: "editor_reset", tag: "editor_tag" };
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (s) => (labels[s.name] ? tr(this._lang, labels[s.name]) : s.title || s.name);
