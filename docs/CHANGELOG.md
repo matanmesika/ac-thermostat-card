@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.4 — 2026-11-29
+
+The page scrolls again while a pop-up is open; the pop-up stays in its place on the card and moves with it. See docs/releases/v1.0.4.md.
+
 ## v1.0.3 — 2026-11-29
 
 Pop-ups open in the middle of the card on screen, the page behind them stays still, and the card's buttons no longer flash when a pop-up opens or closes. See docs/releases/v1.0.3.md.
