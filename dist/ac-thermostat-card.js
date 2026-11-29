@@ -2,7 +2,27 @@
  * control (dial, mode, fan, preset), weekly schedules (Scheduler integration)
  * and a maintenance panel (filter starts / work hours / last cleaning, fault
  * and unit diagnostics). English and Hebrew. Only standard HA services are used. */
-const ACC_VERSION = "1.0.1";
+// Update the card without replacing its <ha-card>. Themes style cards through card-mod,
+// which attaches to the card's ha-card once and keeps its styles in the shadow root;
+// rebuilding the whole shadow root dropped both, so the card lost the theme's glass.
+function paintShadow(root, html) {
+  const card = root.children ? [...root.children].find((n) => n.localName === "ha-card") : null;
+  if (!card) { root.innerHTML = html; return; }
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const nodes = [...tpl.content.childNodes];
+  const next = nodes.find((n) => n.localName === "ha-card");
+  if (!next) { root.innerHTML = html; return; }
+  for (const a of [...card.attributes]) if (!next.hasAttribute(a.name)) card.removeAttribute(a.name);
+  for (const a of [...next.attributes]) if (card.getAttribute(a.name) !== a.value) card.setAttribute(a.name, a.value);
+  card.replaceChildren(...next.childNodes);
+  for (const n of [...root.childNodes]) if (n !== card && n.localName !== "card-mod") n.remove();
+  const at = nodes.indexOf(next);
+  card.before(...nodes.slice(0, at));
+  card.after(...nodes.slice(at + 1));
+}
+
+const ACC_VERSION = "1.0.2";
 const ACC_TAG = "ac-thermostat-card";
 const BAD = new Set(["unknown", "unavailable", ""]);
 const MODE_ORDER = ["cool", "heat", "dry", "fan_only", "heat_cool", "auto"];
@@ -862,12 +882,12 @@ class AcThermostatCard extends HTMLElement {
     const inner = layout === "compact" && this._entity ? this._compactRow(name)
       : `<div class="head"><div class="title"><p class="name">${esc(name)}</p><div class="sub">${this._statusLine()}</div></div></div>
         <div class="controls">${body}</div>`;
-    this.shadowRoot.innerHTML = `<style>${STYLES}</style>
+    paintShadow(this.shadowRoot, `<style>${STYLES}</style>
       <ha-card dir="${dir}" class="layout-${layout}" ${Number.isFinite(Number(this._config.grid_options?.rows)) ? "data-fixed" : ""} style="--mode-color:${this._on ? modeColor : "var(--primary-color)"}" data-on="${this._on}">
         ${inner}
         ${this._message && !this._sheet ? `<div class="msg" style="margin-top:12px">${esc(this._message)}</div>` : ""}
       </ha-card>
-      ${this._sheetHtml()}`;
+      ${this._sheetHtml()}`);
     if (scroll) { const b = this.shadowRoot.querySelector(".sheet-body"); if (b) b.scrollTop = scroll; }
     this._syncSheet();
   }
