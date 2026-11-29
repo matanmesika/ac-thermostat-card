@@ -2,7 +2,7 @@
  * control (dial, mode, fan, preset), weekly schedules (Scheduler integration)
  * and a maintenance panel (filter starts / work hours / last cleaning, fault
  * and unit diagnostics). English and Hebrew. Only standard HA services are used. */
-const ACC_VERSION = "1.0.0";
+const ACC_VERSION = "1.0.1";
 const ACC_TAG = "ac-thermostat-card";
 const BAD = new Set(["unknown", "unavailable", ""]);
 const MODE_ORDER = ["cool", "heat", "dry", "fan_only", "heat_cool", "auto"];
@@ -304,8 +304,8 @@ ha-card[data-pending=true] .controls{opacity:.75}
 .qbtn .dot.due{background:var(--error-color,#db4437)}
 .sheet-layer{position:absolute;inset:0;z-index:1;padding:12px;border-radius:var(--ha-card-border-radius,24px);overflow:clip}
 .sheet-backdrop{position:absolute;inset:0;border-radius:inherit;background:rgba(0,0,0,.28);-webkit-backdrop-filter:var(--ha-dialog-scrim-backdrop-filter,none);backdrop-filter:var(--ha-dialog-scrim-backdrop-filter,none);cursor:default}
-/* Covers exactly the card and is made of the same glass: the theme dialog surface over a strong blur of the card below. */
-.sheet{position:sticky;top:calc(var(--header-height,56px) + 12px);margin:0 auto;width:min(520px,100%);max-height:min(100%,calc(100dvh - var(--header-height,56px) - 130px));color:var(--primary-text-color);font-family:var(--ha-font-family-body,inherit);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--ha-card-border-radius,24px);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.25));background:var(--card-popup-background, color-mix(in srgb, var(--ha-dialog-surface-background, var(--card-background-color,#fff)) 62%, transparent));-webkit-backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-card-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2))));backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-card-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2))));box-shadow:var(--dialog-box-shadow,0 12px 32px rgba(0,0,0,.3));animation:acc-in .2s ease-out}
+/* Covers exactly the card. Surface and blur come from the theme: --card-popup-background, then the dialog surface; without either, 60% of the card colour with a 10px blur. */
+.sheet{position:sticky;top:calc(var(--header-height,56px) + 12px);margin:0 auto;width:min(520px,100%);max-height:min(100%,calc(100dvh - var(--header-height,56px) - 130px));color:var(--primary-text-color);font-family:var(--ha-font-family-body,inherit);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--ha-card-border-radius,24px);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.25));background:var(--card-popup-background, var(--ha-dialog-surface-background, color-mix(in srgb, var(--card-background-color,#fff) 60%, transparent)));-webkit-backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));box-shadow:var(--dialog-box-shadow,0 12px 32px rgba(0,0,0,.3));animation:acc-in .2s ease-out}
 @keyframes acc-in{from{transform:scale(.985);opacity:0}to{transform:none;opacity:1}}
 .sheet header{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 16px 8px}
 .back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-inline-start:-6px;padding:4px 12px 4px 4px;border-radius:999px;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent);font-weight:600}
