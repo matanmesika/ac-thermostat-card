@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'); const vm = require('node:vm'); const path = require('node:path');
 const elements = new Map();
 const ctx = vm.createContext({
-  HTMLElement: class { attachShadow() { this.shadowRoot = { addEventListener() {}, querySelector() { return null; }, innerHTML: '', activeElement: null }; } dispatchEvent() { return true; } },
+  HTMLElement: class { constructor() { this.style = { setProperty() {} }; } attachShadow() { this.shadowRoot = { addEventListener() {}, querySelector() { return null; }, innerHTML: '', activeElement: null }; } dispatchEvent() { return true; } setAttribute() {} getBoundingClientRect() { return { top: 0, bottom: 400, height: 400 }; } },
   HTMLInputElement: class {}, Element: class {}, customElements: { get: (n) => elements.get(n), define: (n, v) => elements.set(n, v) },
   window: { addEventListener() {}, removeEventListener() {}, innerHeight: 800 }, console: { info() {} }, setTimeout: (f) => 0, requestAnimationFrame: (f) => 0, clearTimeout() {}, Date, document: { createElement: () => ({}), querySelector: () => null }, CustomEvent: class {},
 });
