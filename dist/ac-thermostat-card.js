@@ -36,7 +36,7 @@ function paintShadow(root, html) {
   children(root, tpl.content);
 }
 
-const ACC_VERSION = "1.0.8";
+const ACC_VERSION = "1.0.9";
 const ACC_TAG = "ac-thermostat-card";
 const BAD = new Set(["unknown", "unavailable", ""]);
 const MODE_ORDER = ["cool", "heat", "dry", "fan_only", "heat_cool", "auto"];
@@ -410,6 +410,12 @@ ha-card[data-fixed] .controls{flex:1;min-height:0;overflow-y:auto;overscroll-beh
 .controls>h3{font-size:13px;margin:10px 0 6px}
 
 @media (max-width:420px){ha-card{padding:14px}.dial .big{font-size:46px}.seg button{font-size:.78rem}.grid{grid-template-columns:1fr 1fr}}
+/* Power button like the JBL card: a thin ring when off; filled with the card's accent and a glow when on. */
+.power{border:1px solid color-mix(in srgb,var(--primary-text-color) 22%,transparent);background:var(--ha-card-background,var(--card-background-color));color:var(--secondary-text-color);box-shadow:none;transition:box-shadow .16s,background .12s,color .12s,border-color .16s,transform .1s}
+.power:not(:disabled):hover{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 30%,transparent)}
+ha-card[data-on=true] .power{background:var(--acc);border-color:var(--acc);color:var(--text-primary-color,#fff);box-shadow:0 6px 20px color-mix(in srgb,var(--acc) 55%,transparent)}
+ha-card[data-on=true] .power:not(:disabled):hover{color:var(--text-primary-color,#fff);border-color:var(--acc);box-shadow:0 8px 26px color-mix(in srgb,var(--acc) 70%,transparent)}
+.power:not(:disabled):active{transform:scale(.96)}
 `;
 
 class AcThermostatCard extends HTMLElement {
