@@ -54,7 +54,7 @@ function topBarBottom() {
   return Math.max(0, header.getBoundingClientRect().bottom);
 }
 
-const ACC_VERSION = "1.0.3";
+const ACC_VERSION = "1.0.4";
 const ACC_TAG = "ac-thermostat-card";
 const BAD = new Set(["unknown", "unavailable", ""]);
 const MODE_ORDER = ["cool", "heat", "dry", "fan_only", "heat_cool", "auto"];
@@ -372,7 +372,7 @@ ha-card[data-pending=true] .controls{opacity:.75}
 [dir=rtl] .back ha-icon{transform:scaleX(-1)}
 .sheet h2{margin:0;font-size:17px;font-weight:600}
 .sheet-handle{display:none}
-.sheet-body{overflow:auto;overscroll-behavior:contain;padding:4px 16px 16px}
+.sheet-body{overflow:auto;overscroll-behavior:auto;padding:4px 16px 16px}
 .sheet-body .panel{margin-top:4px}
 /* Like Home Assistant's own climate mode buttons: icons stay neutral, the selected mode is filled with its colour. */
 .seg [data-action=mode][aria-pressed=true],.seg [data-action=dmode][aria-pressed=true]{background:var(--m);color:var(--text-primary-color,#fff)}
@@ -932,32 +932,15 @@ class AcThermostatCard extends HTMLElement {
   }
 
   // ---------- sheet: a pop-up over the card ----------
-  // Like Home Assistant's own dialogs: while a pop-up is open the page behind it does not
-  // scroll; the pop-up stays in the middle of the part of the card that is on screen, and only
-  // its own content scrolls. Escape closes it.
+  // The pop-up opens in the middle of the part of the card that is on screen and then stays in
+  // that place on the card: the page keeps scrolling, and the pop-up moves with the card.
+  // Escape closes it.
   _keys = (event) => {
-    if (event.key === "Escape") { this._sheet = undefined; this._draft = undefined; this._render(); return; }
-    const target = event.composedPath()[0];
-    if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
-    if (event.key === " " && target instanceof HTMLElement && (target.tagName === "BUTTON" || target.hasAttribute("role"))) return;
-    if (["PageUp", "PageDown", "Home", "End", " ", "ArrowUp", "ArrowDown"].includes(event.key)) this._blockScroll(event);
+    if (event.key === "Escape") { this._sheet = undefined; this._draft = undefined; this._render(); }
   };
-  // Wheel, touch and scroll keys only move a scroller inside the pop-up that can still move that
-  // way; anything else would scroll the page, so it is stopped.
-  _blockScroll = (event) => {
-    const path = event.composedPath();
-    const sheet = path.find((n) => n instanceof HTMLElement && n.classList.contains("sheet"));
-    if (!sheet) { event.preventDefault(); return; }
-    const dy = event instanceof WheelEvent ? event.deltaY
-      : event instanceof KeyboardEvent ? (["PageUp", "Home", "ArrowUp"].includes(event.key) || (event.key === " " && event.shiftKey) ? -1 : 1)
-      : 0;
-    const scroller = path.find((n) => n instanceof HTMLElement && sheet.contains(n) && n.scrollHeight > n.clientHeight
-      && /(auto|scroll)/.test(getComputedStyle(n).overflowY)
-      && (dy === 0 || (dy < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1)));
-    if (!scroller) event.preventDefault();
-  };
-  // The card's parts hidden above (under the top bar) and below the screen.
-  _sheetInset = () => {
+  // The card's parts hidden above (under the top bar) and below the screen, measured when the
+  // pop-up opens: added to the layer's padding, they centre the pop-up on what is on screen.
+  _sheetInset() {
     const rect = this.getBoundingClientRect();
     const height = window.innerHeight || document.documentElement.clientHeight;
     const hiddenTop = Math.max(0, Math.min(rect.height, Math.max(rect.top, topBarBottom()) - rect.top));
@@ -965,27 +948,17 @@ class AcThermostatCard extends HTMLElement {
     this.style.setProperty("--acc-sheet-hidden-top", `${Math.round(hiddenTop)}px`);
     this.style.setProperty("--acc-sheet-hidden-bottom", `${Math.round(hiddenBottom)}px`);
     this.setAttribute("sheet-centred", "");
-  };
+  }
   _syncSheet() {
     const open = Boolean(this._sheet);
     if (open === Boolean(this._sheetOpen)) return;
     this._sheetOpen = open;
     if (!open) { this._unlock(); return; }
     this._sheetInset();
-    const opts = { capture: true, passive: false };
-    window.addEventListener("keydown", this._keys, opts);
-    window.addEventListener("wheel", this._blockScroll, opts);
-    window.addEventListener("touchmove", this._blockScroll, opts);
-    window.addEventListener("scroll", this._sheetInset, { capture: true, passive: true });
-    window.addEventListener("resize", this._sheetInset);
+    window.addEventListener("keydown", this._keys);
   }
   _unlock() {
-    const opts = { capture: true };
-    window.removeEventListener("keydown", this._keys, opts);
-    window.removeEventListener("wheel", this._blockScroll, opts);
-    window.removeEventListener("touchmove", this._blockScroll, opts);
-    window.removeEventListener("scroll", this._sheetInset, opts);
-    window.removeEventListener("resize", this._sheetInset);
+    window.removeEventListener("keydown", this._keys);
     this._sheetOpen = false;
   }
   disconnectedCallback() { this._unlock(); this._sheet = undefined; this._draft = undefined; }
