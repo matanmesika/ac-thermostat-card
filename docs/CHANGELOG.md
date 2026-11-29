@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.9 — 2026-11-30
+
+The power button looks and moves like the JBL card's: a thin ring when off, filled with the mode colour and a glow when on, and a small press on click. See docs/releases/v1.0.9.md.
+
 ## v1.0.8 — 2026-11-29
 
 An optional company logo next to the title (`logo`), and "Off" in the status line is plain text instead of the accent colour. See docs/releases/v1.0.8.md.
