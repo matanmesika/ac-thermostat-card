@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.7 — 2026-11-29
+
+A smaller Maintenance pop-up, as tall as its content instead of the whole card, with a compact filter box and unit status; Schedules grows with its list; and every unit value is shown: "Not measured" instead of a dash when the outdoor sensor has no reading, "Closed" for the 4-way valve while the AC is off. See docs/releases/v1.0.7.md.
+
 ## v1.0.6 — 2026-11-29
 
 Pop-ups open in the middle of the whole card, or as tall as the card when their content needs it, even when part of the card is off screen. See docs/releases/v1.0.6.md.
