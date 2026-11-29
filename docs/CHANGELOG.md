@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.5 — 2026-11-29
+
+No more flashing when the card updates: it updates only what changed, so its buttons, icons and styles stay in place on every state change. See docs/releases/v1.0.5.md.
+
 ## v1.0.4 — 2026-11-29
 
 The page scrolls again while a pop-up is open; the pop-up stays in its place on the card and moves with it. See docs/releases/v1.0.4.md.
