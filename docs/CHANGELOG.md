@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.3 — 2026-11-29
+
+Pop-ups open in the middle of the card on screen, the page behind them stays still, and the card's buttons no longer flash when a pop-up opens or closes. See docs/releases/v1.0.3.md.
+
 ## v1.0.2 — 2026-11-29
 
 The card keeps the theme's look (card-mod) after it updates. See docs/releases/v1.0.2.md.
