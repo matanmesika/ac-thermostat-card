@@ -5,9 +5,19 @@
 // Update the card without replacing its <ha-card>. Themes style cards through card-mod,
 // which attaches to the card's ha-card once and keeps its styles in the shadow root;
 // rebuilding the whole shadow root dropped both, so the card lost the theme's glass.
+// Only what changed is replaced. The card's buttons and the <style> element stay in place
+// when a pop-up opens, closes or changes page: replacing them made every button flash white
+// (drawn unstyled for a moment) on top of the theme's glass.
 function paintShadow(root, html) {
+  const markup = (n) => n.outerHTML ?? n.textContent;
   const card = root.children ? [...root.children].find((n) => n.localName === "ha-card") : null;
-  if (!card) { root.innerHTML = html; return; }
+  if (!card) {
+    root.innerHTML = html;
+    for (const n of root.childNodes ?? []) n.__painted = markup(n);
+    const first = root.children ? [...root.children].find((n) => n.localName === "ha-card") : null;
+    if (first) first.__paintedInner = first.innerHTML;
+    return;
+  }
   const tpl = document.createElement("template");
   tpl.innerHTML = html;
   const nodes = [...tpl.content.childNodes];
@@ -15,14 +25,36 @@ function paintShadow(root, html) {
   if (!next) { root.innerHTML = html; return; }
   for (const a of [...card.attributes]) if (!next.hasAttribute(a.name)) card.removeAttribute(a.name);
   for (const a of [...next.attributes]) if (card.getAttribute(a.name) !== a.value) card.setAttribute(a.name, a.value);
-  card.replaceChildren(...next.childNodes);
-  for (const n of [...root.childNodes]) if (n !== card && n.localName !== "card-mod") n.remove();
+  const inner = next.innerHTML;
+  if (card.__paintedInner !== inner) { card.replaceChildren(...next.childNodes); card.__paintedInner = inner; }
+  // The nodes before and after the card (the <style>, a pop-up): keep each one whose markup
+  // is unchanged, replace the others, drop the extra ones.
   const at = nodes.indexOf(next);
-  card.before(...nodes.slice(0, at));
-  card.after(...nodes.slice(at + 1));
+  const ours = [...root.childNodes].filter((n) => n.localName !== "card-mod");
+  const ci = ours.indexOf(card);
+  const reconcile = (have, want, place) => {
+    want.forEach((w, i) => {
+      const m = markup(w);
+      if (have[i] && have[i].__painted === m) return;
+      w.__painted = m;
+      if (have[i]) have[i].replaceWith(w); else place(w);
+    });
+    for (const h of have.slice(want.length)) h.remove();
+  };
+  reconcile(ours.slice(0, ci), nodes.slice(0, at), (w) => card.before(w));
+  reconcile(ours.slice(ci + 1), nodes.slice(at + 1), (w) => root.append(w));
 }
 
-const ACC_VERSION = "1.0.2";
+// Bottom edge of Home Assistant's fixed dashboard top bar, so a pop-up never sits under it.
+function topBarBottom() {
+  const main = document.querySelector("home-assistant")?.shadowRoot?.querySelector("home-assistant-main");
+  const panel = main?.shadowRoot?.querySelector("partial-panel-resolver ha-panel-lovelace");
+  const header = panel?.shadowRoot?.querySelector("hui-root")?.shadowRoot?.querySelector(".header");
+  if (!header || getComputedStyle(header).position !== "fixed") return 0;
+  return Math.max(0, header.getBoundingClientRect().bottom);
+}
+
+const ACC_VERSION = "1.0.3";
 const ACC_TAG = "ac-thermostat-card";
 const BAD = new Set(["unknown", "unavailable", ""]);
 const MODE_ORDER = ["cool", "heat", "dry", "fan_only", "heat_cool", "auto"];
@@ -323,19 +355,24 @@ ha-card[data-pending=true] .controls{opacity:.75}
 .qbtn .dot{position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--warning-color,#f0a020)}
 .qbtn .dot.due{background:var(--error-color,#db4437)}
 .sheet-layer{position:absolute;inset:0;z-index:1;padding:12px;border-radius:var(--ha-card-border-radius,24px);overflow:clip}
-.sheet-backdrop{position:absolute;inset:0;border-radius:inherit;background:rgba(0,0,0,.28);-webkit-backdrop-filter:var(--ha-dialog-scrim-backdrop-filter,none);backdrop-filter:var(--ha-dialog-scrim-backdrop-filter,none);cursor:default}
+/* The card stays visible around the pop-up: no dimming or blur behind it. */
+.sheet-backdrop{position:absolute;inset:0;border-radius:inherit;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;cursor:default}
+/* The card measures its parts hidden above and below the screen: added to the layer's padding,
+   they centre the pop-up on the part of the card that is on screen. */
+:host([sheet-centred]) .sheet-layer{display:flex;align-items:center;justify-content:center;padding:calc(var(--acc-sheet-hidden-top,0px) + 12px) 12px calc(var(--acc-sheet-hidden-bottom,0px) + 12px)}
+:host([sheet-centred]) .sheet{position:relative;top:auto;margin:0;max-height:100%}
 /* Covers exactly the card. Surface and blur come from the theme: --card-popup-background, then the dialog surface; without either, 60% of the card colour with a 10px blur. */
 .sheet{position:sticky;top:calc(var(--header-height,56px) + 12px);margin:0 auto;width:min(520px,100%);max-height:min(100%,calc(100dvh - var(--header-height,56px) - 130px));color:var(--primary-text-color);font-family:var(--ha-font-family-body,inherit);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--ha-card-border-radius,24px);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.25));background:var(--card-popup-background, var(--ha-dialog-surface-background, color-mix(in srgb, var(--card-background-color,#fff) 60%, transparent)));-webkit-backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));backdrop-filter:var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));box-shadow:var(--dialog-box-shadow,0 12px 32px rgba(0,0,0,.3));animation:acc-in .2s ease-out}
 @keyframes acc-in{from{transform:scale(.985);opacity:0}to{transform:none;opacity:1}}
 .sheet header{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 16px 8px}
 .back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-inline-start:-6px;padding:4px 12px 4px 4px;border-radius:999px;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent);font-weight:600}
 .back ha-icon{--mdc-icon-size:22px}
-@media (max-width:520px){.sheet-layer{padding:8px}.sheet header{padding:10px 12px 6px}.sheet-body{padding:4px 12px 14px}}
+@media (max-width:520px){.sheet-layer{padding:8px}:host([sheet-centred]) .sheet-layer{padding:calc(var(--acc-sheet-hidden-top,0px) + 8px) 8px calc(var(--acc-sheet-hidden-bottom,0px) + 8px)}.sheet header{padding:10px 12px 6px}.sheet-body{padding:4px 12px 14px}}
 .back:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 [dir=rtl] .back ha-icon{transform:scaleX(-1)}
 .sheet h2{margin:0;font-size:17px;font-weight:600}
 .sheet-handle{display:none}
-.sheet-body{overflow:auto;overscroll-behavior:auto;padding:4px 16px 16px}
+.sheet-body{overflow:auto;overscroll-behavior:contain;padding:4px 16px 16px}
 .sheet-body .panel{margin-top:4px}
 /* Like Home Assistant's own climate mode buttons: icons stay neutral, the selected mode is filled with its colour. */
 .seg [data-action=mode][aria-pressed=true],.seg [data-action=dmode][aria-pressed=true]{background:var(--m);color:var(--text-primary-color,#fff)}
@@ -699,6 +736,8 @@ class AcThermostatCard extends HTMLElement {
     d.querySelector(".dial-svg")?.remove();
     d.insertAdjacentHTML("afterbegin", this._dialSvg());
     d.querySelector(".center").innerHTML = this._dialCenter();
+    const card = this.shadowRoot.querySelector("ha-card");
+    if (card) card.__paintedInner = undefined;
   }
 
   _controlTab() {
@@ -892,21 +931,61 @@ class AcThermostatCard extends HTMLElement {
     this._syncSheet();
   }
 
-  // ---------- sheet: a pop-up over the card that scrolls with the page ----------
-  // The page keeps scrolling normally while a pop-up is open; the pop-up sits on the card and
-  // stays in view (sticky) while the card is on screen. Escape closes it.
+  // ---------- sheet: a pop-up over the card ----------
+  // Like Home Assistant's own dialogs: while a pop-up is open the page behind it does not
+  // scroll; the pop-up stays in the middle of the part of the card that is on screen, and only
+  // its own content scrolls. Escape closes it.
   _keys = (event) => {
-    if (event.key === "Escape") { this._sheet = undefined; this._draft = undefined; this._render(); }
+    if (event.key === "Escape") { this._sheet = undefined; this._draft = undefined; this._render(); return; }
+    const target = event.composedPath()[0];
+    if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+    if (event.key === " " && target instanceof HTMLElement && (target.tagName === "BUTTON" || target.hasAttribute("role"))) return;
+    if (["PageUp", "PageDown", "Home", "End", " ", "ArrowUp", "ArrowDown"].includes(event.key)) this._blockScroll(event);
+  };
+  // Wheel, touch and scroll keys only move a scroller inside the pop-up that can still move that
+  // way; anything else would scroll the page, so it is stopped.
+  _blockScroll = (event) => {
+    const path = event.composedPath();
+    const sheet = path.find((n) => n instanceof HTMLElement && n.classList.contains("sheet"));
+    if (!sheet) { event.preventDefault(); return; }
+    const dy = event instanceof WheelEvent ? event.deltaY
+      : event instanceof KeyboardEvent ? (["PageUp", "Home", "ArrowUp"].includes(event.key) || (event.key === " " && event.shiftKey) ? -1 : 1)
+      : 0;
+    const scroller = path.find((n) => n instanceof HTMLElement && sheet.contains(n) && n.scrollHeight > n.clientHeight
+      && /(auto|scroll)/.test(getComputedStyle(n).overflowY)
+      && (dy === 0 || (dy < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1)));
+    if (!scroller) event.preventDefault();
+  };
+  // The card's parts hidden above (under the top bar) and below the screen.
+  _sheetInset = () => {
+    const rect = this.getBoundingClientRect();
+    const height = window.innerHeight || document.documentElement.clientHeight;
+    const hiddenTop = Math.max(0, Math.min(rect.height, Math.max(rect.top, topBarBottom()) - rect.top));
+    const hiddenBottom = Math.max(0, Math.min(rect.height - hiddenTop, rect.bottom - Math.min(rect.bottom, height)));
+    this.style.setProperty("--acc-sheet-hidden-top", `${Math.round(hiddenTop)}px`);
+    this.style.setProperty("--acc-sheet-hidden-bottom", `${Math.round(hiddenBottom)}px`);
+    this.setAttribute("sheet-centred", "");
   };
   _syncSheet() {
     const open = Boolean(this._sheet);
     if (open === Boolean(this._sheetOpen)) return;
     this._sheetOpen = open;
-    if (open) window.addEventListener("keydown", this._keys);
-    else this._unlock();
+    if (!open) { this._unlock(); return; }
+    this._sheetInset();
+    const opts = { capture: true, passive: false };
+    window.addEventListener("keydown", this._keys, opts);
+    window.addEventListener("wheel", this._blockScroll, opts);
+    window.addEventListener("touchmove", this._blockScroll, opts);
+    window.addEventListener("scroll", this._sheetInset, { capture: true, passive: true });
+    window.addEventListener("resize", this._sheetInset);
   }
   _unlock() {
-    window.removeEventListener("keydown", this._keys);
+    const opts = { capture: true };
+    window.removeEventListener("keydown", this._keys, opts);
+    window.removeEventListener("wheel", this._blockScroll, opts);
+    window.removeEventListener("touchmove", this._blockScroll, opts);
+    window.removeEventListener("scroll", this._sheetInset, opts);
+    window.removeEventListener("resize", this._sheetInset);
     this._sheetOpen = false;
   }
   disconnectedCallback() { this._unlock(); this._sheet = undefined; this._draft = undefined; }
