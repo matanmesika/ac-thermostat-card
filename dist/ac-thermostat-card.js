@@ -363,8 +363,8 @@ ha-card[data-on=false] .cicon{color:var(--secondary-text-color);background:var(-
 .power.small{width:38px;height:38px}
 .power.small ha-icon{--mdc-icon-size:20px}
 @media (max-width:420px){.crow .csteps .step{width:28px;height:28px}.cval{min-width:34px;font-size:16px}}
-.sheet .box,.sheet .sched,.sheet .form{background:color-mix(in srgb,var(--primary-text-color,#000) 5%,transparent);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.2));border-radius:calc(var(--ha-card-border-radius,24px) - 6px)}
-.sheet .tile,.sheet .days button,.sheet .stepper,.sheet .times input{background:color-mix(in srgb,var(--primary-text-color,#000) 6%,transparent)}
+.sheet .box,.sheet .sched,.sheet .form{background:var(--frosted-glass-control-surface,color-mix(in srgb,var(--primary-text-color,#000) 5%,transparent));border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.2));border-radius:calc(var(--ha-card-border-radius,24px) - 6px)}
+.sheet .tile,.sheet .days button,.sheet .stepper,.sheet .times input{background:var(--frosted-glass-control-surface,color-mix(in srgb,var(--primary-text-color,#000) 6%,transparent))}
 .sheet .days button[aria-pressed=true]{background:var(--acc);color:var(--text-primary-color,#fff)}
 ha-card[data-fixed]{height:100%}
 ha-card[data-fixed] .controls{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
