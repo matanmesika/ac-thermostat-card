@@ -87,3 +87,9 @@ test('medium and compact layouts render their own controls', () => {
   }
   assert.throws(() => new C().setConfig({ entity: 'climate.ac', layout: 'huge' }));
 });
+
+test('optional logo must be a local URL', () => {
+  const v = get('validateConfig');
+  v({ entity: 'climate.ac', logo: '/local/tadiran-logo.webp' });
+  assert.throws(() => v({ entity: 'climate.ac', logo: 'https://example.com/logo.png' }));
+});
