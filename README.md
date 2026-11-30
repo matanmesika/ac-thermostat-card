@@ -109,7 +109,7 @@ Without a tag, the card shows every Scheduler schedule whose actions target this
 | --- | --- | --- |
 | `entity` | — | The `climate` entity (required). |
 | `name` | entity name | Card title. |
-| `logo` | — | A company logo shown as a 40 px tile at the left of the title, for example `/local/tadiran-logo.webp`. Must be a local `/local/`, `/api/` or `/hacsfiles/` URL. |
+| `logo` | Tadiran logo (ships with the card) | A company logo shown as a 40 px tile at the left of the title. For a Tadiran AC the card shows its own logo; `none` hides it; a local `/local/`, `/api/` or `/hacsfiles/` URL shows another logo. |
 | `language` | auto | `he` or `en`. Auto follows Home Assistant's language. |
 | `layout` | `full` | `full`, `medium` or `compact`. |
 | `entities` | automatic | Unit sensors, see above. |
