@@ -93,3 +93,15 @@ test('optional logo must be a local URL', () => {
   v({ entity: 'climate.ac', logo: '/local/tadiran-logo.webp' });
   assert.throws(() => v({ entity: 'climate.ac', logo: 'https://example.com/logo.png' }));
 });
+
+test('brand logo comes with the card, chosen by the manufacturer; none hides it', () => {
+  const C = elements.get('ac-thermostat-card');
+  const c = new C();
+  const hass = (maker) => ({ language: 'en', states: { 'climate.ac': { state: 'off', attributes: { hvac_modes: ['off', 'cool'] } } }, entities: { 'climate.ac': { device_id: 'd1' } }, devices: { d1: { manufacturer: maker } } });
+  c.setConfig({ entity: 'climate.ac' }); c._hass = hass('Tadiran');
+  assert.match(c._logo, /^data:image\/webp;base64,/);
+  c._render(); assert.ok(c.shadowRoot.innerHTML.includes('class="badge"'));
+  c._hass = hass('Electra'); assert.equal(c._logo, '');
+  c.setConfig({ entity: 'climate.ac', logo: 'none' }); c._hass = hass('Tadiran'); assert.equal(c._logo, '');
+  c.setConfig({ entity: 'climate.ac', logo: '/local/x.webp' }); assert.equal(c._logo, '/local/x.webp');
+});
