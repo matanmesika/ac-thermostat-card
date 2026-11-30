@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.11 — 2026-11-30
+
+The repository now runs the HACS validation action on every change, ahead of joining the HACS default store. No changes to the card, its options or entities. See docs/releases/v1.0.11.md.
+
 ## v1.0.10 — 2026-11-30
 
 The Tadiran logo ships inside the card and shows by default for Tadiran ACs; `logo: none` hides it. Unit status tiles are all the same size, two per row. See docs/releases/v1.0.10.md.
