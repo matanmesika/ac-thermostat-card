@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.10 — 2026-11-30
+
+The Tadiran logo ships inside the card and shows by default for Tadiran ACs; `logo: none` hides it. Unit status tiles are all the same size, two per row. See docs/releases/v1.0.10.md.
+
 ## v1.0.9 — 2026-11-30
 
 The power button looks and moves like the JBL card's: a thin ring when off, filled with the mode colour and a glow when on, and a small press on click. See docs/releases/v1.0.9.md.
