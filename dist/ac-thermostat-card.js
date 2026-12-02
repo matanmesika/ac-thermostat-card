@@ -36,7 +36,7 @@ function paintShadow(root, html) {
   children(root, tpl.content);
 }
 
-const ACC_VERSION = "1.0.16";
+const ACC_VERSION = "1.0.17";
 // Brand logos shipped with the card, chosen by the device's manufacturer (logo: none hides it, logo: <url> overrides).
 const BRAND_LOGOS = {
   tadiran: "data:image/webp;base64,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",
@@ -312,6 +312,8 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 /* Every sensor tile and filter line opens that sensor's details. */
 .tile.link,.filter .rows .link{cursor:pointer;transition:box-shadow .18s,background .15s}
 .filter .rows .link{margin-inline:-6px;padding-inline:6px;border-radius:8px}
+/* Parts of the line under the name open their sensor. */
+.lnk{cursor:pointer;border-radius:6px;transition:background .15s,box-shadow .15s}.lnk:hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .sched{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:var(--secondary-background-color,#f4f4f4)}
 .sched .ico{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--m) 18%,transparent);color:var(--m)}
 .sched .txt{flex:1;min-width:0}
@@ -556,15 +558,17 @@ class AcThermostatCard extends HTMLElement {
 
   _statusLine() {
     const s = this._state;
-    if (!s || BAD.has(s.state)) return `<span>${this._t("unavailable")}</span>`;
+    // Each part of the line under the name opens its own sensor: the AC's state and room temperature open the AC, the outdoor one its sensor.
+    const link = (id, html) => id ? `<span class="lnk" role="button" tabindex="0" data-action="info" data-value="${esc(id)}">${html}</span>` : html;
+    if (!s || BAD.has(s.state)) return link(this._entity, `<span>${this._t("unavailable")}</span>`);
     const cur = num(s.attributes.current_temperature);
     const ot = this._num(this._roles?.outdoor_temperature);
-    const curTxt = (cur !== undefined ? ` · ${this._t("now")} <span class="ltr">${cur}°</span>` : "") + (ot !== undefined && ot > -30 ? ` · ${this._t("outdoor")} <span class="ltr">${ot}°</span>` : "");
-    if (s.state === "off") return `<span>${this._t("is_off")}</span>${curTxt}`; // plain text when off, no accent colour
+    const curTxt = (cur !== undefined ? ` · ${link(this._entity, `${this._t("now")} <span class="ltr">${cur}°</span>`)}` : "") + (ot !== undefined && ot > -30 ? ` · ${link(this._roles.outdoor_temperature, `${this._t("outdoor")} <span class="ltr">${ot}°</span>`)}` : "");
+    if (s.state === "off") return `${link(this._entity, `<span>${this._t("is_off")}</span>`)}${curTxt}`; // plain text when off, no accent colour
     const t = this._target;
     const lead = { cool: "cooling_to", heat: "heating_to", heat_cool: "auto_to", auto: "auto_to" }[s.state];
     const main = lead && t !== undefined ? `${this._t(lead)}${t}°` : s.state === "dry" ? this._t("drying") : this._t("fan_running");
-    return `<b>${esc(main)}</b>${curTxt}`;
+    return `${link(this._entity, `<b>${esc(main)}</b>`)}${curTxt}`;
   }
 
   // ---------- maintenance ----------
@@ -790,7 +794,7 @@ class AcThermostatCard extends HTMLElement {
   _chips() {
     const r = this._roles, out = [];
     const prob = this._st(r.problem);
-    if (prob?.state === "on") out.push(`<span class="chip bad"><ha-icon icon="mdi:alert-circle"></ha-icon>${this._t("fault")}${prob.attributes?.fault_code !== undefined ? " " + esc(prob.attributes.fault_code) : ""}</span>`);
+    if (prob?.state === "on") out.push(`<span class="chip bad lnk" role="button" tabindex="0" data-action="info" data-value="${esc(r.problem)}"><ha-icon icon="mdi:alert-circle"></ha-icon>${this._t("fault")}${prob.attributes?.fault_code !== undefined ? " " + esc(prob.attributes.fault_code) : ""}</span>`);
     return out.length ? `<div class="chips">${out.join("")}</div>` : "";
   }
 
@@ -1057,6 +1061,9 @@ console.info(`%c AC-THERMOSTAT-CARD %c ${ACC_VERSION} `, "background:#4fa3ff;col
   const TAG = 'ac-thermostat-card';
   // Hover: anything you can tap gets a soft shadow and a ring in the card's own accent; tabs too.
   const CSS = `
+    /* The logo in the header opens the device's page in Settings. */
+    :is(.head, header) .badge { cursor: pointer; transition: box-shadow .2s ease; }
+    :is(.head, header) .badge:hover { box-shadow: var(--card-glow); }
     /* An icon keeps its place while it loads, so the text beside it never gets narrower afterwards. */
     ha-icon:not([hidden]) { min-width: var(--mdc-icon-size, 24px); min-height: var(--mdc-icon-size, 24px); }
     :host { --card-glow: 0 6px 18px rgba(0,0,0,.35), 0 0 0 1px color-mix(in srgb, var(--acc, var(--primary-color)) 45%, transparent); }
@@ -1079,26 +1086,89 @@ console.info(`%c AC-THERMOSTAT-CARD %c ${ACC_VERSION} `, "background:#4fa3ff;col
     const own = [...el.classList].filter((c) => !STATE.test(c)).sort().join('.');
     const box = el.parentElement?.closest('[class]');
     const where = box ? [...box.classList].filter((c) => !STATE.test(c)).sort().join('.') : '';
-    return `${el.localName}.${own}<${box?.localName ?? ''}.${where}`;
+    // Labels share a size within one section (tab) of a card, not across sections.
+    return `${el.closest('[data-section]')?.dataset.section ?? ''}|${el.localName}.${own}<${box?.localName ?? ''}.${where}`;
   };
-  const fit = (root, sizes) => {
+  // Whether an element is a label that can be cut with "…" is looked up once per element.
+  const LABEL = new WeakMap();
+  const isLabel = (el) => {
+    let v = LABEL.get(el);
+    if (v === undefined) { v = getComputedStyle(el).textOverflow === 'ellipsis'; LABEL.set(el, v); }
+    return v;
+  };
+  // s: { sizes, bases, outliers } per card. Only groups that are new or have a label cut are measured again,
+  // so a redraw that changes a few values costs one layout, not a few per group.
+  const fit = (root, s) => {
     const groups = new Map();
     for (const el of root.querySelectorAll('*')) {
       if (el.style.fontSize && el.dataset.fit === undefined) continue;
-      if (!el.clientWidth || getComputedStyle(el).textOverflow !== 'ellipsis') continue;
+      if (!el.clientWidth || !isLabel(el)) continue;
       const key = kind(el);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(el);
     }
+    // 1) Writes only: a new label in a group that already has its size takes it straight away.
     for (const [key, els] of groups) {
+      const size = s.sizes.get(key), base = s.bases.get(key);
+      if (size === undefined || base === undefined) continue;
+      for (const el of els) if (el.dataset.fit === undefined) { el.style.fontSize = size < base ? `${size}px` : ''; el.dataset.fit = ''; }
+    }
+    // 2) Reads only: which groups are new, or have a label that is cut now (other than one too long at any size).
+    const todo = [...groups].filter(([key, els]) => !s.sizes.has(key)
+      || els.some((el) => el.scrollWidth > el.clientWidth && !s.outliers.get(key)?.has(el.textContent)));
+    // 3) Only those are fitted again.
+    for (const [key, els] of todo) {
       els.forEach((el) => { el.style.fontSize = ''; });
       const base = parseFloat(getComputedStyle(els[0]).fontSize);
-      let size = Math.min(sizes.get(key) ?? base, base);
+      let size = Math.min(s.sizes.get(key) ?? base, base);
       const set = () => els.forEach((el) => { el.style.fontSize = size < base ? `${size}px` : ''; el.dataset.fit = ''; });
-      set();
-      while (els.some((el) => el.scrollWidth > el.clientWidth) && size > base * 0.75) { size -= 0.5; set(); }
-      sizes.set(key, size);
+      // A label too long to fit even at the smallest size is cut with "…" instead, and doesn't make the others smaller.
+      const keep = size;
+      size = base * 0.75; set();
+      const fitting = els.filter((el) => el.scrollWidth <= el.clientWidth);
+      s.outliers.set(key, new Set(els.filter((el) => !fitting.includes(el)).map((el) => el.textContent)));
+      size = keep; set();
+      while (fitting.some((el) => el.scrollWidth > el.clientWidth) && size > base * 0.75) { size -= 0.5; set(); }
+      s.sizes.set(key, size); s.bases.set(key, base);
     }
+  };
+  // A link to this card (…?card=<tag>, and &entity=<id> when the page has more than one) scrolls to it and
+  // makes it glow once; the dashboard's pop-ups use it to jump to a device's own page.
+  const focus = (card) => {
+    const q = new URLSearchParams(location.search);
+    if (q.get('card') !== TAG) return;
+    const want = q.get('entity');
+    if (want && card._config?.entity !== want) return;
+    setTimeout(() => {
+      if (!card.isConnected) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const ring = 'color-mix(in srgb, var(--primary-color) 70%, transparent)';
+      card.animate([{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: `0 0 0 3px ${ring}`, offset: 0.25 }, { boxShadow: `0 0 0 3px ${ring}`, offset: 0.7 }, { boxShadow: '0 0 0 0 transparent' }], { duration: 2200, easing: 'ease-out' });
+      q.delete('card'); q.delete('entity');
+      history.replaceState(history.state, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
+    }, 450);
+  };
+  // Tapping the logo in the header opens the device's page in Settings (its integration, entities and logs).
+  const deviceOf = (card) => {
+    const direct = card._dev?.id ?? card._device?.id;
+    if (direct) return direct;
+    const entities = (card._hass ?? card.hass)?.entities ?? {};
+    const ids = [];
+    const take = (v) => { if (typeof v === 'string' && /^[a-z_]+\.[a-z0-9_]+$/.test(v) && !ids.includes(v)) ids.push(v); };
+    for (const src of [card._entity, card._config?.entity, card._config, card._c, card._roles, card._map, card._entities]) {
+      if (src && typeof src === 'object') Object.values(src).forEach(take); else take(src);
+    }
+    return ids.map((id) => entities[id]?.device_id).find(Boolean);
+  };
+  const openDevice = (card, ev) => {
+    const badge = ev.composedPath().find((el) => el instanceof Element && el.classList.contains('badge') && el.closest('.head, header'));
+    // A card can name its own page (the Raspberry Pi card opens the hardware page); otherwise the device's page.
+    const id = badge && !card._logoPath && deviceOf(card);
+    const path = badge && (card._logoPath ?? (id ? `/config/devices/device/${id}` : undefined));
+    if (!path) return;
+    ev.stopPropagation();
+    history.pushState(null, '', path);
+    window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
   };
   const setup = (card) => {
     const root = card.shadowRoot;
@@ -1106,15 +1176,22 @@ console.info(`%c AC-THERMOSTAT-CARD %c ${ACC_VERSION} `, "background:#4fa3ff;col
     card.__shared = true;
     const s = style();
     if (s && !root.adoptedStyleSheets.includes(s)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, s];
-    // New text is fitted before the browser draws it, so a label never shows big and then shrinks;
-    // a new card width starts the sizes over, a moment after the resize.
-    const sizes = new Map();
-    let timer;
-    const later = () => { clearTimeout(timer); timer = setTimeout(() => { sizes.clear(); fit(root, sizes); }, 100); };
-    card.__sharedObs = [new MutationObserver(() => { fit(root, sizes); requestAnimationFrame(() => fit(root, sizes)); }), new ResizeObserver(later)];
+    // New text is fitted before the browser draws it, so a label never shows big and then shrinks.
+    // A new card width (the dashboard laying itself out while it loads, a turned phone) starts the sizes over
+    // straight away, also before the browser draws, and so does the font finishing loading.
+    const sizes = { sizes: new Map(), bases: new Map(), outliers: new Map() };
+    const later = () => { sizes.sizes.clear(); sizes.bases.clear(); sizes.outliers.clear(); fit(root, sizes); };
+    // The second look, a frame later, catches an icon or font that finished loading; it only measures what changed.
+    let next = 0;
+    card.__sharedObs = [new MutationObserver(() => { fit(root, sizes); cancelAnimationFrame(next); next = requestAnimationFrame(() => fit(root, sizes)); }), new ResizeObserver(later)];
     card.__sharedObs[0].observe(root, { childList: true, subtree: true, characterData: true });
     card.__sharedObs[1].observe(card);
     later();
+    document.fonts?.ready?.then(() => { if (card.isConnected) later(); });
+    card.__focus = () => focus(card);
+    window.addEventListener('location-changed', card.__focus);
+    focus(card);
+    if (!root.__deviceLink) { root.__deviceLink = true; root.addEventListener('click', (ev) => openDevice(card, ev)); }
     return true;
   };
   const patch = (C) => {
@@ -1129,6 +1206,7 @@ console.info(`%c AC-THERMOSTAT-CARD %c ${ACC_VERSION} `, "background:#4fa3ff;col
     };
     C.prototype.disconnectedCallback = function (...args) {
       this.__sharedObs?.forEach((o) => o.disconnect());
+      if (this.__focus) window.removeEventListener('location-changed', this.__focus);
       this.__shared = false;
       return disconnected?.apply(this, args);
     };
