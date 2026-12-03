@@ -172,6 +172,25 @@ test('maintenance setup uses the helpers picked in the card and counts into them
   assert.doesNotMatch(auto, /ac_filter_runs|ac_work_hours/);
 });
 
+test('maintenance automation: messages on start, stop and a due filter, for this AC only', () => {
+  const h = { starts: 'counter.x_filter_runs', work_hours: 'input_number.x_work_hours', last_clean: 'input_datetime.x_last_filter_clean', started: 'input_datetime.x_run_started' };
+  const plain = get('maintenanceAutomation')('climate.x', 'Living AC', h);
+  assert.deepEqual([...plain.triggers.map((x) => x.id)], ['start', 'stop']);
+  assert.ok(!JSON.stringify(plain).includes('notify'));
+  const a = get('maintenanceAutomation')('climate.x', 'Living AC', h, { notify: ['notify.phone', 'notify.mobile_app_b'], starts_limit: 100, hours_limit: 90, isEntity: (t) => t === 'notify.phone' });
+  assert.deepEqual([...a.triggers.map((x) => x.id)], ['start', 'stop', 'filter_check']);
+  const json = JSON.stringify(a);
+  assert.match(json, /climate\.x' in \(s\.attributes\.entities/);
+  assert.match(json, /counter\.x_filter_runs'\) \| int\(0\) >= 100/);
+  assert.match(json, /float\(0\) >= 90/);
+  assert.match(json, /"action":"notify\.mobile_app_b"/);
+  assert.match(json, /notify\.send_message.*notify\.phone/);
+  const msgs = [...json.matchAll(/"message":"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`));
+  assert.equal(msgs.length, 6);
+  assert.ok(msgs.every((m) => m.split('\n').length === 2));
+  assert.ok(!/tadiran/.test(json));
+});
+
 test('timed run: single-shot off schedule, tagged and kept out of the weekly list', () => {
   const t = get('buildTimer')('climate.ac', '23:30:00', 'ac_tag', 'AC timer');
   assert.equal(t.repeat_type, 'single');
