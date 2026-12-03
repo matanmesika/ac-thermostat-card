@@ -36,7 +36,7 @@ function paintShadow(root, html) {
   children(root, tpl.content);
 }
 
-const ACC_VERSION = "1.0.21";
+const ACC_VERSION = "1.0.22";
 // Brand logos shipped with the card, chosen by the device's manufacturer (logo: none hides it, logo: <url> overrides).
 const BRAND_LOGOS = {
   tadiran: "data:image/webp;base64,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",
@@ -82,12 +82,13 @@ const STRINGS = {
     is_off: "Off", unavailable: "Unavailable", turn_on: "Turn on", turn_off: "Turn off",
     compressor: "Compressor", running: "Running", idle: "Idle", fault: "Fault", ok: "OK", code: "Code",
     filter: "Filter", starts: "Starts", work_hours: "Work hours", last_clean: "Last cleaned", days_ago: "{n} days ago", today: "Today", yesterday: "Yesterday",
-    filter_ok: "Filter is fine", filter_soon: "Clean the filter soon", filter_due: "Filter needs cleaning",
+    filter_pct: "Filter {p}%", filter_ok: "Filter is fine", filter_soon: "Clean the filter soon", filter_due: "Filter needs cleaning",
     cleaned: "Filter cleaned", confirm_clean: "Tap again to confirm", done: "Saved",
     unit: "Unit", return_air: "Return air", coil: "Coil", outdoor: "Outdoor", indoor_fan: "Indoor fan", outdoor_fan: "Outdoor fan", valve: "Valve", valve_heat: "Heating", valve_cool: "Cooling", valve_closed: "Closed", not_measured: "N/A", no_reading: "No reading from the unit",
     no_maint: "No maintenance entities set. Add them in the card editor.",
     schedules: "Weekly schedules", add: "Add schedule", edit: "Edit", delete: "Delete", save: "Save", cancel: "Cancel", enabled: "On", disabled: "Off",
     from: "From", to: "To", days: "Days", every_day: "Every day", weekdays_short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    timer: "Run for a set time", timer_short: "Timer", timer_none: "Not set", timer_start: "Start", timer_cancel: "Cancel timer", timer_off_at: "Turns off at {t}", timer_left: "{m} left", min_short: "{n} min", hour_short: "{n} h",
     no_schedules: "No schedules yet.", need_scheduler: "Install the Scheduler integration (nielsfaber/scheduler-component) to use schedules.",
     pick_day: "Pick at least one day", bad_time: "Start and end time must be different", confirm_delete: "Tap again to delete",
     next: "Next", error: "Something went wrong", close: "Close", back: "Back", next_run: "Next: {d} {t}", n_schedules: "{n} schedules", no_sched_short: "None yet",
@@ -108,12 +109,13 @@ const STRINGS = {
     is_off: "כבוי", unavailable: "לא זמין", turn_on: "הפעלה", turn_off: "כיבוי",
     compressor: "מדחס", running: "פועל", idle: "במנוחה", fault: "תקלה", ok: "תקין", code: "קוד",
     filter: "פילטר", starts: "הפעלות", work_hours: "שעות עבודה", last_clean: "ניקוי אחרון", days_ago: "לפני {n} ימים", today: "היום", yesterday: "אתמול",
-    filter_ok: "הפילטר תקין", filter_soon: "מומלץ לנקות בקרוב", filter_due: "נדרש ניקוי פילטר",
+    filter_pct: "פילטר {p}%", filter_ok: "הפילטר תקין", filter_soon: "מומלץ לנקות בקרוב", filter_due: "נדרש ניקוי פילטר",
     cleaned: "ניקיתי את הפילטר", confirm_clean: "הקש שוב לאישור", done: "נשמר",
     unit: "מצב היחידה", return_air: "אוויר חוזר", coil: "סליל", outdoor: "חוץ", indoor_fan: "מאוורר פנימי", outdoor_fan: "מאוורר חיצוני", valve: "שסתום", valve_heat: "חימום", valve_cool: "קירור", valve_closed: "סגור", not_measured: "לא נמדד", no_reading: "אין קריאה מהיחידה",
     no_maint: "לא הוגדרו ישויות תחזוקה. אפשר להוסיף אותן בעורך הכרטיס.",
     schedules: "תזמונים שבועיים", add: "הוספת תזמון", edit: "עריכה", delete: "מחיקה", save: "שמירה", cancel: "ביטול", enabled: "פעיל", disabled: "כבוי",
     from: "מ־", to: "עד", days: "ימים", every_day: "כל יום", weekdays_short: ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"],
+    timer: "הפעלה לזמן מוקצב", timer_short: "טיימר", timer_none: "לא מוגדר", timer_start: "הפעל", timer_cancel: "ביטול טיימר", timer_off_at: "ייכבה ב־{t}", timer_left: "נותרו {m}", min_short: "{n} דק׳", hour_short: "{n} שע׳",
     no_schedules: "אין עדיין תזמונים.", need_scheduler: "כדי להשתמש בתזמונים צריך להתקין את האינטגרציה Scheduler (nielsfaber/scheduler-component).",
     pick_day: "בחר לפחות יום אחד", bad_time: "שעת ההתחלה והסיום חייבות להיות שונות", confirm_delete: "הקש שוב למחיקה",
     next: "הבא", error: "משהו השתבש", close: "סגירה", back: "חזרה", next_run: "הבא: {d} {t}", n_schedules: "{n} תזמונים", no_sched_short: "אין עדיין",
@@ -265,6 +267,21 @@ function buildSchedule(entity, draft, tag) {
   return item;
 }
 
+// A timed run: one single-shot schedule that turns the AC off at the given time (HH:MM:SS, HA local time).
+const TIMER_TAG = "ac_timer";
+function buildTimer(entity, offTime, tag, name) {
+  const item = { weekdays: ["daily"], timeslots: [{ start: offTime, actions: [{ service: "climate.set_hvac_mode", entity_id: entity, service_data: { hvac_mode: "off" } }] }], repeat_type: "single", tags: tag ? [tag, TIMER_TAG] : [TIMER_TAG] };
+  if (name) item.name = name;
+  return item;
+}
+const isTimer = (item) => (item?.tags || []).includes(TIMER_TAG);
+// The clock time in the Home Assistant time zone, so the scheduler fires when the user expects.
+function haClock(date, timeZone) {
+  try { return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(date); }
+  catch (_e) { return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`; }
+}
+const TIMER_CHOICES = [30, 60, 120, 180];
+
 function draftFrom(item) {
   const s = item.timeslots?.[0] || {};
   const end = item.timeslots?.[1]?.start || s.stop || "";
@@ -295,22 +312,18 @@ const STYLES = `
 ha-card{--acc:var(--mode-color,var(--primary-color));position:relative;padding:14px 16px 16px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;color:var(--primary-text-color);border-radius:var(--ha-card-border-radius,24px)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .18s,transform .1s,color .15s}
 button:disabled{opacity:.45;cursor:default}
-button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .head{display:flex;align-items:center;gap:12px}
 .head .title{flex:1;min-width:0}
-.head .badge{flex:none;width:40px;height:40px;border-radius:10px;overflow:hidden}.head .badge img{display:block;width:100%;height:100%;object-fit:cover}
-.name{font-size:18px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{font-size:13px;color:var(--secondary-text-color);margin-top:2px}
+.head .badge{flex:none;width:40px;height:40px;border-radius:var(--card-badge-radius, 10px);overflow:hidden}.head .badge img{display:block;width:100%;height:100%;object-fit:cover}
+.name{font-size:var(--card-title-size, 1.1rem);font-weight:var(--card-title-weight, 500);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:var(--card-sub-size, .85rem);color:var(--secondary-text-color);margin-top:2px}
 .sub b{color:var(--acc);font-weight:600}
 .power{width:52px; height:52px; border-radius:50%; display:grid; place-items:center; flex:none}
 .power ha-icon{--mdc-icon-size:26px}
-
 .tabs{display:flex;gap:2px;padding:3px;margin:16px 0 4px;border-radius:999px;border:1px solid var(--divider-color,rgba(127,127,127,.25));background:var(--secondary-background-color,#f1f1f1)}
 .tab{flex:1;padding:8px 6px;border-radius:999px;font-size:.9rem;display:flex;align-items:center;justify-content:center;gap:6px;position:relative}
 .tab ha-icon{--mdc-icon-size:18px}
-.tab[aria-selected=true]{background:var(--card-background-color,#fff);box-shadow:0 2px 8px rgba(0,0,0,.18);font-weight:600}
-.tab .dot{position:absolute;top:6px;inset-inline-end:14px;width:8px;height:8px;border-radius:50%;background:var(--warning-color,#f0a020)}
-.tab .dot.due{background:var(--error-color,#db4437)}
+.tab[aria-selected=true]{background:var(--pick-bg);color:var(--pick-fg);box-shadow:var(--pick-ring);font-weight:600}
 .dial,.steps{direction:ltr}
 .dial{position:relative;width:min(214px,100%);aspect-ratio:1;margin:4px auto 0;touch-action:none;user-select:none;border-radius:50%}
 /* Only the ring turns the dial; a finger on the middle of the dial scrolls the page as usual. */
@@ -327,14 +340,12 @@ button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .dial .action{font-size:13px;font-weight:600;color:var(--acc);margin-top:4px;min-height:1em}
 .steps{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:-34px;position:relative}
 .step{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--secondary-background-color,#eee)}
-.step:not(:disabled):hover{box-shadow:0 6px 16px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
 h3{font-size:14px;font-weight:600;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 .seg{display:flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--divider-color,rgba(127,127,127,.25));background:var(--secondary-background-color,#f1f1f1)}
 .seg button{flex:1 1 0;min-width:0;padding:6px 4px;border-radius:999px;font-size:.85rem;display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap}
 .seg button ha-icon{--mdc-icon-size:18px}
-.seg button[aria-pressed=true]{background:var(--acc);color:var(--text-primary-color,#fff);font-weight:600}
-.seg button:not(:disabled):not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.seg button[aria-pressed=true]{background:var(--pick-bg);color:var(--pick-fg);box-shadow:var(--pick-ring);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:12.5px;background:var(--secondary-background-color,#f1f1f1);color:var(--secondary-text-color)}
 .chip ha-icon{--mdc-icon-size:16px}
@@ -351,10 +362,9 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 .ring{position:relative;width:78px;height:78px}
 .ring svg{width:78px;height:78px;transform:rotate(-90deg)}
 .ring .t{stroke:var(--divider-color,#ddd);fill:none;stroke-width:8}
-.ring .f{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .5s}
 .ring span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:16px}
 .lvl-ok{--lvl:var(--success-color,#43a047)}.lvl-soon{--lvl:var(--warning-color,#f0a020)}.lvl-due{--lvl:var(--error-color,#db4437)}.lvl-unknown{--lvl:var(--disabled-text-color,#999)}
-.ring .f{stroke:var(--lvl)}
+.ring .f{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .5s;stroke:var(--lvl)}
 .fstatus{font-weight:600;font-size:14px;color:var(--lvl)}
 .rows{display:grid;gap:4px;margin-top:6px;font-size:13px;color:var(--secondary-text-color)}
 .rows div{display:flex;justify-content:space-between;gap:8px}
@@ -378,7 +388,7 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 .tile.link,.filter .rows .link{cursor:pointer;transition:box-shadow .18s,background .15s}
 .filter .rows .link{margin-inline:-6px;padding-inline:6px;border-radius:8px}
 /* Parts of the line under the name open their sensor. */
-.lnk{cursor:pointer;border-radius:6px;transition:background .15s,box-shadow .15s}.lnk:hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.lnk{cursor:pointer;border-radius:6px;transition:background .15s,box-shadow .15s}.lnk:hover{background:color-mix(in srgb,var(--acc) 16%,transparent)}
 .sched{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:var(--secondary-background-color,#f4f4f4)}
 .sched .ico{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--m) 18%,transparent);color:var(--m)}
 .sched .txt{flex:1;min-width:0}
@@ -392,7 +402,7 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 .form{display:grid;gap:12px;padding:14px;border-radius:18px;background:var(--secondary-background-color,#f4f4f4)}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .days button{padding:8px 0;border-radius:10px;background:var(--card-background-color,#fff);font-size:.85rem}
-.days button[aria-pressed=true]{background:var(--acc);color:var(--text-primary-color,#fff);font-weight:600}
+.days button[aria-pressed=true]{background:var(--pick-bg);color:var(--pick-fg);box-shadow:var(--pick-ring);font-weight:600}
 .times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .times label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color)}
 .times input{font:inherit;font-size:16px;padding:9px 10px;border-radius:12px;border:1px solid var(--divider-color,#ccc);background:var(--card-background-color,#fff);color:var(--primary-text-color);color-scheme:light dark}
@@ -405,15 +415,15 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 .note{font-size:13px;color:var(--secondary-text-color);padding:6px 2px}
 ha-card[data-pending=true] .controls{opacity:.75}
 .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:12px}
-.qbtn{position:relative;display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:14px;background:var(--secondary-background-color,#f1f1f1);text-align:start;min-width:0}
-.qbtn>ha-icon{--mdc-icon-size:22px;color:var(--acc);flex:none}
-.qbtn span{display:grid;min-width:0}
-.qbtn b{font-size:14px}
+/* Icon above the text, so three buttons fit in one row without cutting the words. */
+.qbtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border-radius:14px;background:var(--secondary-background-color,#f1f1f1);text-align:center;min-width:0}
+.qbtn>ha-icon{--mdc-icon-size:21px;color:var(--acc);flex:none}
+.qbtn span{display:grid;min-width:0;max-width:100%}
+.qbtn b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qbtn small{font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qbtn.lvl-soon small{color:var(--warning-color,#f0a020)}.qbtn.lvl-due small{color:var(--error-color,#db4437)}
-.qbtn:hover{box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
-.qbtn .dot{position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--warning-color,#f0a020)}
-.qbtn .dot.due{background:var(--error-color,#db4437)}
+/* Alerts look the same in every card: a light tint of the alert colour over the whole button. */
+.qbtn.qbtn.lvl-soon{background-image:linear-gradient(color-mix(in srgb,var(--warning-color,#f0a020) 16%,transparent),color-mix(in srgb,var(--warning-color,#f0a020) 16%,transparent))}.qbtn.qbtn.lvl-due{background-image:linear-gradient(color-mix(in srgb,var(--error-color,#db4437) 16%,transparent),color-mix(in srgb,var(--error-color,#db4437) 16%,transparent))}
 /* The pop-up sits on the card: as wide as the card (a 6px edge stays visible), as tall as its
    content needs, up to the card's full height; centred on the card. */
 .sheet-layer{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:6px;border-radius:var(--ha-card-border-radius,24px);overflow:clip}
@@ -424,7 +434,7 @@ ha-card[data-pending=true] .controls{opacity:.75}
 @keyframes acc-in{from{transform:scale(.985);opacity:0}to{transform:none;opacity:1}}
 /* Back and the title share one line, so the pop-up content gets the height. */
 .sheet header{display:flex;flex-direction:row;align-items:center;gap:10px;padding:10px 14px 6px}
-.back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-inline-start:-6px;padding:4px 12px 4px 4px;border-radius:999px;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent);font-weight:600}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-inline-start:-6px;padding:4px 12px 4px 4px;border-radius:999px;color:color-mix(in srgb,var(--acc) 55%,var(--primary-text-color));background:color-mix(in srgb,var(--acc) 13%,transparent);font-weight:600}
 .back ha-icon{--mdc-icon-size:22px}
 @media (max-width:520px){.sheet-layer{padding:6px}.sheet header{padding:8px 12px 4px}.sheet-body{padding:4px 12px 14px}}
 .back:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
@@ -434,6 +444,26 @@ ha-card[data-pending=true] .controls{opacity:.75}
 .sheet-handle{display:none}
 .sheet-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:auto;padding:4px 16px 16px}
 .sheet-body .panel{margin-top:4px}
+/* Schedules: everything fits the pop-up without scrolling. */
+.form{gap:8px;padding:10px}
+.form .times input{padding:6px 8px;font-size:15px}
+.form .days button{padding:6px 0}
+.form .action-btn{margin-top:0;padding:8px}
+.form .stepper{padding:2px 4px}
+.form .stepper button{width:34px;height:34px}
+.form .stepper b{font-size:17px;min-width:44px;text-align:center}
+.form .stepper button:disabled{opacity:.35}
+.seg.fans button,.seg.durs button{padding:7px 2px;font-size:.82rem}
+.sheet-body .sched{padding:8px 10px}
+.sheet-body .sched .ico{width:32px;height:32px}
+.sheet-body > .action-btn{margin-top:8px;padding:8px}
+.timer-on{justify-items:center;text-align:center;gap:6px;padding:16px 12px}
+.timer-on > ha-icon{--mdc-icon-size:34px;color:var(--acc)}
+.timer-on b{font-size:17px;font-variant-numeric:tabular-nums}
+.timer-on small{font-size:12.5px;color:var(--secondary-text-color)}
+.timer-on .action-btn{width:auto;padding:8px 20px;border-radius:999px;margin-top:6px}
+.qbtn.tmr-on ha-icon{color:var(--acc)}
+.sheet-body .msg{margin-bottom:8px}
 /* Maintenance is a small pop-up, as tall as its content: a compact filter box and the unit status. */
 .maint{gap:8px}
 .maint .box{padding:10px 12px}
@@ -450,8 +480,8 @@ ha-card[data-pending=true] .controls{opacity:.75}
 /* An odd last tile takes the whole row, so no row has a gap. */
 .maint .tile.wide{grid-column:1/-1}
 /* Like Home Assistant's own climate mode buttons: icons stay neutral, the selected mode is filled with its colour. */
-.seg [data-action=mode][aria-pressed=true],.seg [data-action=dmode][aria-pressed=true]{background:var(--m);color:var(--text-primary-color,#fff)}
-.seg [data-action=mode]:not([aria-pressed=true]):not(:disabled):hover,.seg [data-action=dmode]:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--m) 16%,transparent)}
+/* Modes keep their own colour in the same selected style. */
+.seg [data-action=mode][aria-pressed=true],.seg [data-action=dmode][aria-pressed=true]{background:color-mix(in srgb,var(--m) 20%,transparent);color:color-mix(in srgb,var(--m) 65%,var(--primary-text-color));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--m) 45%,transparent)}
 /* Medium layout */
 .layout-medium .mrow{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0 10px;direction:ltr}
 .msteps{display:flex;align-items:center;gap:10px}
@@ -477,12 +507,10 @@ ha-card[data-on=false] .cicon{color:var(--secondary-text-color);background:var(-
 @media (max-width:420px){.crow .csteps .step{width:28px;height:28px}.cval{min-width:34px;font-size:16px}}
 .sheet .box,.sheet .sched,.sheet .form{background:var(--frosted-glass-control-surface,color-mix(in srgb,var(--primary-text-color,#000) 5%,transparent));border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,rgba(127,127,127,.2));border-radius:calc(var(--ha-card-border-radius,24px) - 6px)}
 .sheet .tile,.sheet .days button,.sheet .stepper,.sheet .times input{background:var(--frosted-glass-control-surface,color-mix(in srgb,var(--primary-text-color,#000) 6%,transparent))}
-.sheet .days button[aria-pressed=true]{background:var(--acc);color:var(--text-primary-color,#fff)}
 ha-card[data-fixed]{height:100%}
 ha-card[data-fixed] .controls{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .controls::-webkit-scrollbar{display:none}
 .controls>h3{font-size:13px;margin:10px 0 6px}
-
 @media (max-width:420px){ha-card{padding:14px}.dial .big{font-size:46px}.seg button{font-size:.78rem}.grid{grid-template-columns:1fr 1fr}}
 /* Power button like the JBL card: a thin ring when off; filled with the card's accent and a glow when on. */
 .power{border:1px solid color-mix(in srgb,var(--primary-text-color) 22%,transparent);background:var(--ha-card-background,var(--card-background-color));color:var(--secondary-text-color);box-shadow:none;transition:box-shadow .16s,background .12s,color .12s,border-color .16s,transform .1s}
@@ -528,6 +556,8 @@ class AcThermostatCard extends HTMLElement {
     this._hass = hass;
     if (first || !this._resolved) this._resolve();
     if (this._schedules === undefined && !this._loadingSched) { this._loadingSched = true; this._loadSchedules(); }
+    // A timed run removes its own schedule when it fires; reload so the card stops showing it.
+    else if (this._schedules?.some((x) => isTimer(x) && x.entity_id && !hass.states[x.entity_id])) this._loadSchedules();
     // Home Assistant hands every card a new hass object on every state change in the house
     // (several times a second). Rebuilding the card each time made icons flash and taps get
     // lost, so only redraw when one of this card's own entities (or the language) changed.
@@ -688,12 +718,16 @@ class AcThermostatCard extends HTMLElement {
     const e = this._entity;
     if (a !== "delete" && a !== "clean") this._confirm = undefined;
     switch (a) {
-      case "tab": case "sheet": this._sheet = v; this._draft = undefined; this._message = ""; if (v === "schedule") this._loadSchedules(); break;
+      case "tab": case "sheet":
+        this._sheet = v; this._draft = undefined; this._message = "";
+        if (v === "timer") this._tdraft = { min: 60, mode: this._lastMode, temperature: this._target ?? 24, fan: this._state?.attributes?.fan_mode };
+        if (v === "schedule" || v === "timer") this._loadSchedules();
+        break;
       case "info": if (v) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: v }, bubbles: true, composed: true })); return;
       case "more": this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: this._entity }, bubbles: true, composed: true })); return;
       case "close": this._sheet = undefined; this._draft = undefined; this._message = ""; break;
       case "power":
-        if (this._on) { this._lastOnMode = this._state.state; this._call("climate", "set_hvac_mode", { entity_id: e, hvac_mode: "off" }); }
+        if (this._on) { this._lastOnMode = this._state.state; this._call("climate", "set_hvac_mode", { entity_id: e, hvac_mode: "off" }); this._cancelTimers(); }
         else this._call("climate", "set_hvac_mode", { entity_id: e, hvac_mode: this._lastMode });
         break;
       case "mode": this._call("climate", "set_hvac_mode", { entity_id: e, hvac_mode: v }); break;
@@ -718,6 +752,12 @@ class AcThermostatCard extends HTMLElement {
       case "dfan": this._draft.fan = this._draft.fan === v ? undefined : v; break;
       case "dtemp": { const r = this._range; this._draft.temperature = Math.min(r.max, Math.max(r.min, (Number(this._draft.temperature) || 24) + Number(v) * r.step)); break; }
       case "save": this._saveDraft(); return;
+      case "tdur": this._tdraft.min = Number(v); break;
+      case "tmode": this._tdraft.mode = v; break;
+      case "tfan": this._tdraft.fan = this._tdraft.fan === v ? undefined : v; break;
+      case "ttemp": { const r = this._range; this._tdraft.temperature = Math.min(r.max, Math.max(r.min, (Number(this._tdraft.temperature) || 24) + Number(v) * r.step)); break; }
+      case "tstart": this._startTimer(); return;
+      case "tcancel": this._cancelTimers(); return;
       case "toggle": this._toggleSchedule(v); return;
       case "delete":
         if (this._confirm === "delete:" + v) { this._confirm = undefined; this._deleteSchedule(v); return; }
@@ -872,8 +912,8 @@ class AcThermostatCard extends HTMLElement {
   _scheduleTab() {
     if (this._schedulerMissing) return `<div class="note">${this._t("need_scheduler")}</div>`;
     if (this._draft) return this._draftForm();
-    const list = this._schedules;
-    if (list === undefined || list === null) return `<div class="note">…</div>`;
+    if (!this._schedules) return `<div class="note">…</div>`;
+    const list = this._schedules.filter((x) => !isTimer(x));
     const rows = list.map((item) => {
       const s = scheduleSummary(item, this._lang);
       const color = MODE_COLOR[s.mode] || "var(--primary-color)";
@@ -887,21 +927,79 @@ class AcThermostatCard extends HTMLElement {
         <button class="icon-btn ${confirm ? "confirm" : ""}" data-action="delete" data-value="${esc(item.schedule_id)}" aria-label="${this._t(confirm ? "confirm_delete" : "delete")}" title="${this._t(confirm ? "confirm_delete" : "delete")}"><ha-icon icon="${confirm ? "mdi:delete-alert" : "mdi:delete-outline"}"></ha-icon></button>
       </div>`;
     }).join("");
-    return `<div class="panel">${rows || `<div class="note">${this._t("no_schedules")}</div>`}</div>
+    return `${this._message ? `<div class="msg">${esc(this._message)}</div>` : ""}<div class="panel">${rows || `<div class="note">${this._t("no_schedules")}</div>`}</div>
       <button class="action-btn ghost" data-action="add"><ha-icon icon="mdi:plus"></ha-icon>${this._t("add")}</button>`;
+  }
+  _timerInfo() {
+    const item = (this._schedules || []).find(isTimer);
+    if (!item) return undefined;
+    const at = new Date(item.timestamps?.[item.next_entries?.[0] ?? 0]);
+    if (!Number.isNaN(+at) && at < Date.now() - 60000) return undefined;
+    return { item, at: Number.isNaN(+at) ? undefined : at };
+  }
+  _durLabel(m) { return m < 60 ? this._t("min_short", { n: m }) : this._t("hour_short", { n: m % 60 ? (m / 60).toFixed(1) : m / 60 }); }
+  _timerTab() {
+    if (this._schedulerMissing) return `<div class="note">${this._t("need_scheduler")}</div>`;
+    if (!this._schedules) return `<div class="note">…</div>`;
+    const info = this._timerInfo();
+    if (info) {
+      const t = info.at ? `${pad(info.at.getHours())}:${pad(info.at.getMinutes())}` : "—";
+      const left = info.at ? Math.max(0, Math.round((info.at - Date.now()) / 60000)) : undefined;
+      const leftText = left === undefined ? "" : this._t("timer_left", { m: left >= 60 ? `${Math.floor(left / 60)}:${pad(left % 60)}` : this._t("min_short", { n: left }) });
+      return `<div class="form timer-on"><ha-icon icon="mdi:timer-sand"></ha-icon><b>${esc(this._t("timer_off_at", { t }))}</b><small>${esc(leftText)}</small>
+        ${this._message ? `<div class="msg">${esc(this._message)}</div>` : ""}
+        <button class="action-btn ghost" data-action="tcancel"><ha-icon icon="mdi:timer-off-outline"></ha-icon>${this._t("timer_cancel")}</button></div>`;
+    }
+    const d = this._tdraft;
+    const durs = TIMER_CHOICES.map((m) => `<button data-action="tdur" data-value="${m}" aria-pressed="${d.min === m}">${esc(this._durLabel(m))}</button>`).join("");
+    return `<div class="form">
+      <div class="seg durs" role="group" aria-label="${esc(this._t("timer"))}">${durs}</div>
+      ${this._settingsHtml(d, "t")}
+      ${this._message ? `<div class="msg">${esc(this._message)}</div>` : ""}
+      <button class="action-btn" data-action="tstart" ${this._available ? "" : "disabled"}><ha-icon icon="mdi:play"></ha-icon>${this._t("timer_start")}</button>
+    </div>`;
+  }
+  async _startTimer() {
+    if (this._schedBusy) return;
+    const d = this._tdraft, min = d.min;
+    const e = this._entity, tag = this._config.schedule?.tag;
+    this._schedBusy = true;
+    try {
+      for (const old of (this._schedules || []).filter(isTimer)) await this._hass.callApi("POST", "scheduler/remove", { schedule_id: old.schedule_id });
+      await this._hass.callService("climate", "set_hvac_mode", { entity_id: e, hvac_mode: d.mode });
+      if (["cool", "heat", "heat_cool", "auto"].includes(d.mode) && d.temperature !== undefined) await this._hass.callService("climate", "set_temperature", { entity_id: e, temperature: Number(d.temperature) });
+      if (d.fan) await this._hass.callService("climate", "set_fan_mode", { entity_id: e, fan_mode: d.fan });
+      const off = haClock(new Date(Date.now() + min * 60000), this._hass.config?.time_zone);
+      await this._hass.callApi("POST", "scheduler/add", buildTimer(e, off, tag, `${this._config.name || this._state?.attributes?.friendly_name || objectId(e)} timer`));
+      this._message = "";
+    } catch (err) { this._message = err?.message || this._t("error"); }
+    finally { this._schedBusy = false; }
+    await this._loadSchedules();
+  }
+  async _cancelTimers() {
+    const timers = (this._schedules || []).filter(isTimer);
+    if (!timers.length || this._schedBusy) return;
+    this._schedBusy = true;
+    try { for (const t of timers) await this._hass.callApi("POST", "scheduler/remove", { schedule_id: t.schedule_id }); }
+    catch (err) { this._message = err?.message || this._t("error"); }
+    finally { this._schedBusy = false; }
+    await this._loadSchedules();
+  }
+  // Temperature on top, then the mode, then the fan. Shared by the schedule form and the timed run.
+  _settingsHtml(d, p) {
+    const tempMode = ["cool", "heat", "heat_cool", "auto"].includes(d.mode);
+    const modes = this._modes.map((m) => `<button data-action="${p}mode" data-value="${m}" style="--m:${MODE_COLOR[m] || "var(--primary-color)"}" aria-pressed="${d.mode === m}" title="${esc(this._modeLabel(m))}" aria-label="${esc(this._modeLabel(m))}"><ha-icon icon="${MODE_ICON[m]}"></ha-icon></button>`).join("");
+    const fans = this._fans.map((f) => `<button data-action="${p}fan" data-value="${esc(f)}" aria-pressed="${d.fan === f}">${esc(this._fanLabel(f))}</button>`).join("");
+    const temp = `<div class="stepper" ${tempMode ? "" : "data-off"}><button data-action="${p}temp" data-value="-1" aria-label="-" ${tempMode ? "" : "disabled"}><ha-icon icon="mdi:minus"></ha-icon></button><b>${tempMode ? esc(d.temperature) + "°" : "—"}</b><button data-action="${p}temp" data-value="1" aria-label="+" ${tempMode ? "" : "disabled"}><ha-icon icon="mdi:plus"></ha-icon></button></div>`;
+    return `${temp}<div class="seg icons" role="group" aria-label="${esc(this._t("mode"))}">${modes}</div>${fans ? `<div class="seg fans" role="group" aria-label="${esc(this._t("fan"))}">${fans}</div>` : ""}`;
   }
   _draftForm() {
     const d = this._draft, names = this._t("weekdays_short");
     const days = WEEKDAYS.map((w, i) => `<button data-action="day" data-value="${w}" aria-pressed="${d.days.includes(w)}">${esc(names[i])}</button>`).join("");
-    const modes = this._modes.map((m) => `<button data-action="dmode" data-value="${m}" style="--m:${MODE_COLOR[m] || "var(--primary-color)"}" aria-pressed="${d.mode === m}"><ha-icon icon="${MODE_ICON[m]}"></ha-icon>${esc(this._modeLabel(m))}</button>`).join("");
-    const fans = this._fans.map((f) => `<button data-action="dfan" data-value="${esc(f)}" aria-pressed="${d.fan === f}">${esc(this._fanLabel(f))}</button>`).join("");
-    const tempMode = ["cool", "heat", "heat_cool", "auto"].includes(d.mode);
     return `<div class="form">
-      <div><h3 style="margin-top:0">${this._t("days")}</h3><div class="days">${days}</div></div>
+      <div class="days" role="group" aria-label="${esc(this._t("days"))}">${days}</div>
       <div class="times"><label>${this._t("from")}<input type="time" data-field="start" value="${esc(d.start)}"></label><label>${this._t("to")}<input type="time" data-field="stop" value="${esc(d.stop)}"></label></div>
-      <div><h3 style="margin-top:0">${this._t("mode")}</h3><div class="seg">${modes}</div></div>
-      ${tempMode ? `<div class="stepper"><button data-action="dtemp" data-value="-1"><ha-icon icon="mdi:minus"></ha-icon></button><b>${esc(d.temperature)}°</b><button data-action="dtemp" data-value="1"><ha-icon icon="mdi:plus"></ha-icon></button></div>` : ""}
-      ${fans ? `<div><h3 style="margin-top:0">${this._t("fan")}</h3><div class="seg">${fans}</div></div>` : ""}
+      ${this._settingsHtml(d, "d")}
       ${this._message ? `<div class="msg">${esc(this._message)}</div>` : ""}
       <div class="row"><button class="action-btn ghost" data-action="cancel">${this._t("cancel")}</button><button class="action-btn" data-action="save">${this._t("save")}</button></div>
     </div>`;
@@ -952,23 +1050,29 @@ class AcThermostatCard extends HTMLElement {
 
   _quick() {
     const f = this._filter();
-    const list = this._schedules || [];
+    const all = this._schedules || [];
+    const list = all.filter((x) => !isTimer(x));
     let schedSub = this._t("no_sched_short");
     const next = list.filter((x) => x.enabled !== false && x.timestamps?.length).map((x) => new Date(x.timestamps[x.next_entries?.[0] ?? 0])).filter((d) => !Number.isNaN(+d)).sort((a, b) => a - b)[0];
     if (next) schedSub = this._t("next_run", { d: this._t("weekdays_short")[next.getDay()], t: `${pad(next.getHours())}:${pad(next.getMinutes())}` });
     else if (list.length) schedSub = this._t("n_schedules", { n: list.length });
-    const maintSub = f.ratio === undefined ? "—" : `${this._t({ ok: "filter_ok", soon: "filter_soon", due: "filter_due" }[f.level])} · ${Math.round(f.ratio * 100)}%`;
+    const timerAt = this._timerInfo()?.at;
+    const timerSub = timerAt ? this._t("timer_off_at", { t: `${pad(timerAt.getHours())}:${pad(timerAt.getMinutes())}` }) : this._t("timer_none");
+    // Short enough for three buttons in a row; the tint shows the level, the tooltip has the full text.
+    const maintFull = f.ratio === undefined ? "" : `${this._t({ ok: "filter_ok", soon: "filter_soon", due: "filter_due" }[f.level])} · ${Math.round(f.ratio * 100)}%`;
+    const maintSub = f.ratio === undefined ? "—" : this._t("filter_pct", { p: Math.round(f.ratio * 100) });
     const showMaint = this._maint.starts || this._maint.work_hours || this._maint.last_clean || Object.keys(this._roles).length;
     return `<div class="quick">
       <button class="qbtn" data-action="sheet" data-value="schedule"><ha-icon icon="mdi:calendar-clock"></ha-icon><span><b>${this._t("schedule")}</b><small>${esc(schedSub)}</small></span></button>
-      ${showMaint ? `<button class="qbtn lvl-${f.level}" data-action="sheet" data-value="maintenance"><ha-icon icon="mdi:wrench-outline"></ha-icon><span><b>${this._t("maintenance")}</b><small>${esc(maintSub)}</small></span>${f.level === "due" || f.level === "soon" ? `<i class="dot ${f.level}"></i>` : ""}</button>` : ""}
+      ${this._schedulerMissing ? "" : `<button class="qbtn ${timerAt ? "tmr-on" : ""}" data-action="sheet" data-value="timer"><ha-icon icon="${timerAt ? "mdi:timer-sand" : "mdi:timer-outline"}"></ha-icon><span><b>${this._t("timer_short")}</b><small>${esc(timerSub)}</small></span></button>`}
+      ${showMaint ? `<button class="qbtn lvl-${f.level}" data-action="sheet" data-value="maintenance" title="${esc(maintFull)}"><ha-icon icon="mdi:wrench-outline"></ha-icon><span><b>${this._t("maintenance")}</b><small>${esc(maintSub)}</small></span></button>` : ""}
     </div>`;
   }
 
   _sheetHtml() {
     if (!this._sheet) return "";
-    const title = this._sheet === "schedule" ? (this._draft ? this._t(this._draft.id ? "edit" : "add") : this._t("schedules")) : this._t("maintenance");
-    const body = this._sheet === "schedule" ? this._scheduleTab() : this._maintenanceTab();
+    const title = this._sheet === "schedule" ? (this._draft ? this._t(this._draft.id ? "edit" : "add") : this._t("schedules")) : this._sheet === "timer" ? this._t("timer") : this._t("maintenance");
+    const body = this._sheet === "schedule" ? this._scheduleTab() : this._sheet === "timer" ? this._timerTab() : this._maintenanceTab();
     const dir = this._lang === "he" ? "rtl" : "ltr";
     const acc = this._on ? MODE_COLOR[this._state.state] : "var(--primary-color)";
     return `<div class="sheet-layer" role="presentation" dir="${dir}" style="--acc:${acc}"><button class="sheet-backdrop" data-action="close" aria-label="${this._t("close")}"></button>
@@ -1176,14 +1280,20 @@ console.info(`%c AC-THERMOSTAT-CARD %c ${ACC_VERSION} `, "background:#4fa3ff;col
   const TAG = 'ac-thermostat-card';
   // Hover: anything you can tap gets a soft shadow and a ring in the card's own accent; tabs too.
   const CSS = `
+    /* The shared design rules of these cards (one template for all of them):
+       hover: --card-hover (a glow in the card's colour, a ring and a light fill); keyboard focus: the same ring;
+       selected (a chosen tab, mode, option or day): --pick-bg / --pick-fg / --pick-ring, a light tint and ring in the card's colour;
+       header: the logo 40px with --card-badge-radius corners, the title --card-title-size / --card-title-weight, the line under it --card-sub-size. */
     /* The logo in the header opens the device's page in Settings. */
     :is(.head, header) .badge { cursor: pointer; transition: box-shadow .2s ease; }
-    :is(.head, header) .badge:hover { box-shadow: var(--card-glow); }
+    :is(.head, header) .badge:hover { box-shadow: var(--card-hover); }
     /* An icon keeps its place while it loads, so the text beside it never gets narrower afterwards. */
     ha-icon:not([hidden]) { min-width: var(--mdc-icon-size, 24px); min-height: var(--mdc-icon-size, 24px); }
-    :host { --card-glow: 0 6px 18px rgba(0,0,0,.35), 0 0 0 1px color-mix(in srgb, var(--acc, var(--primary-color)) 45%, transparent); }
-    :where(button, [role="button"], [role="tab"], select, a[href], .qbtn) { transition: box-shadow .2s ease, background-color .2s ease, border-color .2s ease; }
-    :where(button, [role="button"], [role="tab"], select, a[href], .qbtn):not(:disabled):not([disabled]):hover { box-shadow: var(--card-glow); }
+    :host { --card-glow: 0 4px 14px color-mix(in srgb, var(--acc, var(--primary-color)) 30%, transparent), 0 0 0 1px color-mix(in srgb, var(--acc, var(--primary-color)) 45%, transparent); --card-hover: var(--card-glow), inset 0 0 0 999px color-mix(in srgb, var(--primary-text-color) 6%, transparent); --pick-bg: color-mix(in srgb, var(--acc, var(--primary-color)) 20%, transparent); --pick-fg: color-mix(in srgb, var(--acc, var(--primary-color)) 65%, var(--primary-text-color)); --pick-ring: inset 0 0 0 1px color-mix(in srgb, var(--acc, var(--primary-color)) 45%, transparent); --card-title-size: 1.1rem; --card-title-weight: 500; --card-sub-size: .85rem; --card-badge-radius: 10px; }
+    :where(button, [role="button"], [role="tab"], select, a[href], .qbtn) { -webkit-tap-highlight-color: transparent; transition: box-shadow .2s ease, background-color .2s ease, border-color .2s ease; }
+    :where(button, [role="button"], [role="tab"], select, a[href], .qbtn):not(:disabled):not([disabled]):hover { box-shadow: var(--card-hover); }
+    /* Keyboard focus: the same ring on every card. */
+    :where(button, [role="button"], [role="tab"], select, input, summary, a[href]):focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   `;
   let sheet;
   const style = () => {
