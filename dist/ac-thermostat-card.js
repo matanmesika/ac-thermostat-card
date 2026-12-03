@@ -36,7 +36,7 @@ function paintShadow(root, html) {
   children(root, tpl.content);
 }
 
-const ACC_VERSION = "1.0.20";
+const ACC_VERSION = "1.0.21";
 // Brand logos shipped with the card, chosen by the device's manufacturer (logo: none hides it, logo: <url> overrides).
 const BRAND_LOGOS = {
   tadiran: "data:image/webp;base64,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",
@@ -89,12 +89,16 @@ const STRINGS = {
     schedules: "Weekly schedules", add: "Add schedule", edit: "Edit", delete: "Delete", save: "Save", cancel: "Cancel", enabled: "On", disabled: "Off",
     from: "From", to: "To", days: "Days", every_day: "Every day", weekdays_short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     no_schedules: "No schedules yet.", need_scheduler: "Install the Scheduler integration (nielsfaber/scheduler-component) to use schedules.",
-    pick_day: "Pick at least one day", bad_time: "End time must be after start time", confirm_delete: "Tap again to delete",
+    pick_day: "Pick at least one day", bad_time: "Start and end time must be different", confirm_delete: "Tap again to delete",
     next: "Next", error: "Something went wrong", close: "Close", back: "Back", next_run: "Next: {d} {t}", n_schedules: "{n} schedules", no_sched_short: "None yet",
     editor_entity: "Air conditioner (climate)", editor_name: "Name", editor_logo: "Logo (optional, local URL)", editor_language: "Language", editor_layout: "Layout", layout_full: "Full", layout_medium: "Medium", layout_compact: "Compact row", editor_auto: "Automatic",
     editor_sensors: "Sensors (optional, found automatically)", editor_maint: "Maintenance", editor_starts: "Starts counter", editor_hours: "Work hours sensor", editor_last: "Last cleaning (date/time)",
     editor_starts_limit: "Clean after starts", editor_hours_limit: "Clean after work hours", editor_reset: "Reset script (optional)",
     editor_schedule: "Schedules", editor_tag: "Schedule tag",
+    editor_setup_maint: "Create the maintenance sensors for this AC", editor_setup_schedule: "Set up schedules for this AC",
+    setup_pick_ac: "Choose the air conditioner first.", setup_admin: "Only an admin can create the sensors.", setup_working: "Setting up…",
+    setup_save: "Save the card to keep these.", setup_failed: "Could not set up:", setup_sched_ok: "Schedules ready. Tag:",
+    setup_sched_missing: "Schedules need the Scheduler integration (scheduler-component). Install it, then come back.",
   },
   he: {
     control: "שליטה", schedule: "תזמונים", maintenance: "תחזוקה",
@@ -111,12 +115,16 @@ const STRINGS = {
     schedules: "תזמונים שבועיים", add: "הוספת תזמון", edit: "עריכה", delete: "מחיקה", save: "שמירה", cancel: "ביטול", enabled: "פעיל", disabled: "כבוי",
     from: "מ־", to: "עד", days: "ימים", every_day: "כל יום", weekdays_short: ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"],
     no_schedules: "אין עדיין תזמונים.", need_scheduler: "כדי להשתמש בתזמונים צריך להתקין את האינטגרציה Scheduler (nielsfaber/scheduler-component).",
-    pick_day: "בחר לפחות יום אחד", bad_time: "שעת הסיום חייבת להיות אחרי שעת ההתחלה", confirm_delete: "הקש שוב למחיקה",
+    pick_day: "בחר לפחות יום אחד", bad_time: "שעת ההתחלה והסיום חייבות להיות שונות", confirm_delete: "הקש שוב למחיקה",
     next: "הבא", error: "משהו השתבש", close: "סגירה", back: "חזרה", next_run: "הבא: {d} {t}", n_schedules: "{n} תזמונים", no_sched_short: "אין עדיין",
     editor_entity: "מזגן (climate)", editor_name: "שם", editor_logo: "לוגו (אופציונלי, כתובת מקומית)", editor_language: "שפה", editor_layout: "תצוגה", layout_full: "מלאה", layout_medium: "בינונית", layout_compact: "שורה קטנה", editor_auto: "אוטומטי",
     editor_sensors: "חיישנים (רשות, מזוהים אוטומטית)", editor_maint: "תחזוקה", editor_starts: "מונה הפעלות", editor_hours: "חיישן שעות עבודה", editor_last: "ניקוי אחרון (תאריך ושעה)",
     editor_starts_limit: "ניקוי אחרי הפעלות", editor_hours_limit: "ניקוי אחרי שעות עבודה", editor_reset: "סקריפט איפוס (רשות)",
     editor_schedule: "תזמונים", editor_tag: "תגית תזמון",
+    editor_setup_maint: "צור את חיישני התחזוקה למזגן הזה", editor_setup_schedule: "הגדר תזמונים למזגן הזה",
+    setup_pick_ac: "בחר קודם מזגן.", setup_admin: "רק מנהל יכול ליצור את החיישנים.", setup_working: "מגדיר…",
+    setup_save: "שמור את הכרטיס כדי לשמור את ההגדרות.", setup_failed: "ההגדרה נכשלה:", setup_sched_ok: "התזמונים מוכנים. תגית:",
+    setup_sched_missing: "תזמונים צריכים את האינטגרציה Scheduler (scheduler-component). התקן אותה ואז חזור לכאן.",
   },
 };
 
@@ -164,6 +172,64 @@ function resolveDiagnostics(entityId, entries, overrides = {}) {
     if (hit) roles[role] = hit.entity_id;
   }
   return roles;
+}
+
+// ---------- automatic setup (editor) ----------
+// Maintenance: per AC a starts counter, a work-hours number, the last-clean and run-start times, and an automation
+// that counts each start and adds the run hours when the AC turns off. Existing helpers are reused, and the automation
+// is only created when no other automation already counts this AC.
+const objectIdOf = (entityId) => String(entityId || "").split(".")[1] || "";
+async function ensureHelper(hass, domain, id, data) {
+  const entityId = `${domain}.${id}`;
+  if (hass.states[entityId]) return { entityId, how: "found" };
+  const made = await hass.callWS({ type: `${domain}/create`, name: id, ...data.create });
+  const created = `${domain}.${made.id}`;
+  let final = created;
+  if (created !== entityId) final = (await hass.callWS({ type: "config/entity_registry/update", entity_id: created, new_entity_id: entityId })).entity_entry.entity_id;
+  await hass.callWS({ type: "config/entity_registry/update", entity_id: final, name: data.name });
+  return { entityId: final, how: "created" };
+}
+function maintenanceAutomation(entity, name, h) {
+  const now = "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}";
+  const hours = `{%- set started = states('${h.started}') %}{%- set cleaned = states('${h.last_clean}') %}{%- set current = states('${h.work_hours}') | float(0) %}{%- if started in ['unknown', 'unavailable', ''] %}{{ current }}{%- else %}{%- set start = [as_timestamp(started, 0), as_timestamp(cleaned, 0)] | max %}{{ (current + [0, (as_timestamp(now()) - start) / 3600] | max) | round(2) }}{%- endif %}`;
+  return {
+    alias: `AC maintenance - ${name}`,
+    description: "Created by the AC Thermostat card: counts each start and adds the run hours, for the filter cleaning reminder.",
+    mode: "queued",
+    triggers: [{ trigger: "state", entity_id: entity, from: "off", id: "start" }, { trigger: "state", entity_id: entity, to: "off", id: "stop" }],
+    conditions: [],
+    actions: [{ choose: [
+      { conditions: [{ condition: "trigger", id: "start" }, { condition: "template", value_template: "{{ trigger.to_state.state not in ['unknown', 'unavailable'] }}" }],
+        sequence: [{ action: "input_datetime.set_datetime", target: { entity_id: h.started }, data: { datetime: now } }, { action: "counter.increment", target: { entity_id: h.starts } }] },
+      { conditions: [{ condition: "trigger", id: "stop" }, { condition: "template", value_template: "{{ trigger.from_state is not none and trigger.from_state.state not in ['off', 'unknown', 'unavailable'] }}" }],
+        sequence: [{ action: "input_number.set_value", target: { entity_id: h.work_hours }, data: { value: hours } }] },
+    ] }],
+  };
+}
+async function ensureMaintenance(hass, entity, label) {
+  const obj = objectIdOf(entity);
+  const name = label || hass.states[entity]?.attributes?.friendly_name || obj;
+  const log = [];
+  const h = {};
+  const step = async (key, domain, suffix, title, create) => {
+    const r = await ensureHelper(hass, domain, `${obj}_${suffix}`, { name: `${name} ${title}`, create });
+    h[key] = r.entityId; log.push(`${title}: ${r.entityId} (${r.how})`);
+  };
+  await step("starts", "counter", "filter_runs", "Filter Runs", { initial: 0, step: 1, minimum: 0, maximum: 9999, restore: true, icon: "mdi:air-conditioner" });
+  await step("work_hours", "input_number", "work_hours", "Work Hours", { min: 0, max: 100000, step: 0.01, mode: "box", unit_of_measurement: "h", icon: "mdi:air-filter" });
+  await step("last_clean", "input_datetime", "last_filter_clean", "Last Filter Clean", { has_date: true, has_time: true, icon: "mdi:air-filter" });
+  await step("started", "input_datetime", "run_started", "Run Started", { has_date: true, has_time: true, icon: "mdi:timer-play-outline" });
+  // Count only once: skip the automation when another one already increments this counter.
+  const autoId = `ac_card_maintenance_${obj}`;
+  const related = await hass.callWS({ type: "search/related", item_type: "entity", item_id: h.starts }).catch(() => ({}));
+  const own = Object.entries(hass.states).find(([id, s]) => id.startsWith("automation.") && s.attributes?.id === autoId)?.[0];
+  const others = (related.automation || []).filter((a) => a !== own);
+  if (others.length) log.push(`Counting: already done by ${others.join(", ")}`);
+  else {
+    await hass.callApi("POST", `config/automation/config/${autoId}`, maintenanceAutomation(entity, name, h));
+    log.push(`Counting: automation "AC maintenance - ${name}" (${own ? "updated" : "created"})`);
+  }
+  return { config: { starts: h.starts, work_hours: h.work_hours, last_clean: h.last_clean }, log };
 }
 
 // Next run of a scheduler item, for display.
@@ -607,6 +673,7 @@ class AcThermostatCard extends HTMLElement {
         const d = new Date();
         await this._call("input_datetime", "set_datetime", { entity_id: m.last_clean, datetime: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` });
       }
+      if (m.work_hours?.startsWith("input_number.")) await this._call("input_number", "set_value", { entity_id: m.work_hours, value: 0 });
       if (m.work_hours?.startsWith("sensor.")) setTimeout(() => this._call("homeassistant", "update_entity", { entity_id: m.work_hours }), 2000);
     }
     this._flash = "done";
@@ -712,13 +779,15 @@ class AcThermostatCard extends HTMLElement {
   async _saveDraft() {
     const d = this._draft;
     if (!d.days.length) { this._message = this._t("pick_day"); this._render(); return; }
-    if (!(d.start < d.stop)) { this._message = this._t("bad_time"); this._render(); return; }
+    // An end time before the start time runs overnight (e.g. 23:00–07:00); only equal times are refused.
+    if (d.start === d.stop) { this._message = this._t("bad_time"); this._render(); return; }
     if (this._schedBusy) return;
     const item = buildSchedule(this._entity, d, this._config.schedule?.tag);
     this._schedBusy = true;
     try {
-      if (d.id) await this._hass.callWS({ type: "scheduler/edit", schedule_id: d.id, ...item });
-      else await this._hass.callWS({ type: "scheduler/add", ...item });
+      // The scheduler integration takes add/edit/remove over its REST API (its websocket only lists schedules).
+      if (d.id) await this._hass.callApi("POST", "scheduler/edit", { schedule_id: d.id, ...item });
+      else await this._hass.callApi("POST", "scheduler/add", item);
       this._draft = undefined; this._message = "";
       await this._loadSchedules();
     } catch (err) { this._message = err?.message || this._t("error"); this._render(); }
@@ -738,7 +807,7 @@ class AcThermostatCard extends HTMLElement {
     if (this._schedBusy) return;
     this._schedBusy = true;
     try {
-      try { await this._hass.callWS({ type: "scheduler/remove", schedule_id: id }); } catch (err) { this._message = err?.message || this._t("error"); }
+      try { await this._hass.callApi("POST", "scheduler/remove", { schedule_id: id }); } catch (err) { this._message = err?.message || this._t("error"); }
       await this._loadSchedules();
     } finally { this._schedBusy = false; }
   }
@@ -1011,6 +1080,7 @@ class AcThermostatCardEditor extends HTMLElement {
         { name: "layout", selector: { select: { mode: "dropdown", options: [{ value: "full", label: t("layout_full") }, { value: "medium", label: t("layout_medium") }, { value: "compact", label: t("layout_compact") }] } } },
       ] },
       { type: "expandable", name: "maintenance", title: t("editor_maint"), icon: "mdi:air-filter", schema: [
+        { name: "setup", selector: { boolean: {} } },
         { name: "starts", selector: { entity: { domain: ["counter", "sensor", "input_number"] } } },
         { name: "work_hours", selector: { entity: { domain: ["sensor", "input_number"] } } },
         { name: "last_clean", selector: { entity: { domain: ["input_datetime", "sensor"] } } },
@@ -1025,13 +1095,14 @@ class AcThermostatCardEditor extends HTMLElement {
         ...["return_air", "coil", "outdoor_temperature", "fan_speed", "outdoor_fan_speed"].map((name) => ({ name, selector: { entity: { domain: ["sensor", "select"] } } })),
       ] },
       { type: "expandable", name: "schedule", title: t("editor_schedule"), icon: "mdi:calendar-clock", schema: [
+        { name: "enable", selector: { boolean: {} } },
         { name: "tag", selector: { text: {} } },
       ] },
     ];
   }
   _render() {
     if (!this._config) return;
-    const labels = { problem: "fault", compressor: "compressor", four_way_valve: "valve", return_air: "return_air", coil: "coil", outdoor_temperature: "outdoor", fan_speed: "indoor_fan", outdoor_fan_speed: "outdoor_fan", entity: "editor_entity", name: "editor_name", logo: "editor_logo", language: "editor_language", layout: "editor_layout", starts: "editor_starts", work_hours: "editor_hours", last_clean: "editor_last", starts_limit: "editor_starts_limit", hours_limit: "editor_hours_limit", reset: "editor_reset", tag: "editor_tag" };
+    const labels = { problem: "fault", compressor: "compressor", four_way_valve: "valve", return_air: "return_air", coil: "coil", outdoor_temperature: "outdoor", fan_speed: "indoor_fan", outdoor_fan_speed: "outdoor_fan", entity: "editor_entity", name: "editor_name", logo: "editor_logo", language: "editor_language", layout: "editor_layout", starts: "editor_starts", work_hours: "editor_hours", last_clean: "editor_last", starts_limit: "editor_starts_limit", hours_limit: "editor_hours_limit", reset: "editor_reset", tag: "editor_tag", setup: "editor_setup_maint", enable: "editor_setup_schedule" };
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (s) => (labels[s.name] ? tr(this._lang, labels[s.name]) : s.title || s.name);
@@ -1042,14 +1113,56 @@ class AcThermostatCardEditor extends HTMLElement {
         }
         if (!v.name) delete v.name;
         if (v.language === "auto") delete v.language;
+        const was = this._config || {};
+        const maintOn = v.maintenance?.setup && !was.maintenance?.setup;
+        const schedOn = v.schedule?.enable && !was.schedule?.enable;
         this._config = v;
+        if (maintOn) this._setupMaintenance();
+        if (schedOn) this._setupSchedule();
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: v }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
+      this._status = document.createElement("div");
+      this._status.style.cssText = "white-space:pre-line;font-size:13px;opacity:.85;margin-top:8px";
+      this.appendChild(this._status);
     }
     this._form.hass = this._hass;
     this._form.data = { language: "auto", ...this._config };
     this._form.schema = this._schema();
+  }
+  _emit() {
+    this._form.data = { language: "auto", ...this._config };
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
+  }
+  async _setupMaintenance() {
+    const t = (k) => tr(this._lang, k);
+    if (!this._config.entity) { this._status.textContent = t("setup_pick_ac"); return; }
+    if (!this._hass?.user?.is_admin) { this._status.textContent = t("setup_admin"); return; }
+    if (this._busy) return;
+    this._busy = true;
+    this._status.textContent = t("setup_working");
+    try {
+      const { config, log } = await ensureMaintenance(this._hass, this._config.entity, this._config.name);
+      const m = { ...(this._config.maintenance || {}), ...config };
+      if (!m.starts_limit) m.starts_limit = 150;
+      if (!m.hours_limit) m.hours_limit = 125;
+      this._config = { ...this._config, maintenance: m };
+      this._emit();
+      this._status.textContent = `${log.join("\n")}\n${t("setup_save")}`;
+    } catch (err) {
+      this._status.textContent = `${t("setup_failed")} ${err?.message ?? err}`;
+    }
+    this._busy = false;
+  }
+  _setupSchedule() {
+    const t = (k) => tr(this._lang, k);
+    if (!this._config.entity) { this._status.textContent = t("setup_pick_ac"); return; }
+    const sch = { ...(this._config.schedule || {}) };
+    if (!sch.tag) sch.tag = objectIdOf(this._config.entity);
+    this._config = { ...this._config, schedule: sch };
+    this._emit();
+    const has = this._hass?.config?.components?.includes("scheduler");
+    this._status.textContent = has ? `${t("setup_sched_ok")} ${sch.tag}\n${t("setup_save")}` : t("setup_sched_missing");
   }
 }
 
