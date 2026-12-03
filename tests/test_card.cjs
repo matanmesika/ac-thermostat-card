@@ -105,3 +105,56 @@ test('brand logo comes with the card, chosen by the manufacturer; none hides it'
   c.setConfig({ entity: 'climate.ac', logo: 'none' }); c._hass = hass('Tadiran'); assert.equal(c._logo, '');
   c.setConfig({ entity: 'climate.ac', logo: '/local/x.webp' }); assert.equal(c._logo, '/local/x.webp');
 });
+
+test('schedules are saved and removed through the scheduler REST API, overnight allowed', async () => {
+  const calls = [];
+  const card = new (elements.get('ac-thermostat-card'))();
+  card._config = { entity: 'climate.ac', schedule: { tag: 'ac' } };
+  card._hass = { callApi: async (m, p, d) => { calls.push([m, p, d]); return {}; }, callWS: async (m) => { if (m.type === 'scheduler') return []; throw new Error('Unknown command.'); } };
+  card._render = () => {}; card._loadSchedules = async () => {};
+  card._draft = { days: ['sun'], start: '23:00', stop: '07:00', mode: 'cool', temperature: 24 };
+  await card._saveDraft();
+  assert.equal(calls[0][0], 'POST'); assert.equal(calls[0][1], 'scheduler/add');
+  assert.equal(calls[0][2].timeslots[0].start, '23:00:00');
+  card._draft = { id: 'abc', days: ['sun'], start: '07:00', stop: '09:00', mode: 'cool' };
+  await card._saveDraft();
+  assert.equal(calls[1][1], 'scheduler/edit'); assert.equal(calls[1][2].schedule_id, 'abc');
+  await card._deleteSchedule('abc');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[2])), ['POST', 'scheduler/remove', { schedule_id: 'abc' }]);
+  card._draft = { days: ['sun'], start: '07:00', stop: '07:00', mode: 'cool' };
+  await card._saveDraft();
+  assert.equal(calls.length, 3);
+});
+
+function fakeHass(states, related) {
+  const ws = [], api = [];
+  let n = 0;
+  return { ws, api, states, callWS: async (m) => {
+    ws.push(m);
+    if (m.type.endsWith('/create')) { const id = m.name; const d = m.type.split('/')[0]; states[`${d}.${id}`] = { state: '0', attributes: {} }; n++; return { id }; }
+    if (m.type === 'config/entity_registry/update') return { entity_entry: { entity_id: m.new_entity_id || m.entity_id } };
+    if (m.type === 'search/related') return related || {};
+    return {};
+  }, callApi: async (method, p, body) => { api.push([method, p, body]); return {}; } };
+}
+
+test('maintenance setup creates the missing helpers and one counting automation per AC', async () => {
+  const h = fakeHass({ 'climate.living_ac': { state: 'off', attributes: { friendly_name: 'Living AC' } } });
+  const { config } = await get('ensureMaintenance')(h, 'climate.living_ac');
+  assert.deepEqual(JSON.parse(JSON.stringify(config)), { starts: 'counter.living_ac_filter_runs', work_hours: 'input_number.living_ac_work_hours', last_clean: 'input_datetime.living_ac_last_filter_clean' });
+  assert.deepEqual(h.ws.filter((m) => m.type.endsWith('/create')).map((m) => m.type), ['counter/create', 'input_number/create', 'input_datetime/create', 'input_datetime/create']);
+  assert.equal(h.api.length, 1);
+  assert.equal(h.api[0][1], 'config/automation/config/ac_card_maintenance_living_ac');
+  const auto = h.api[0][2];
+  assert.match(JSON.stringify(auto), /counter\.increment/);
+  assert.match(JSON.stringify(auto), /input_number\.living_ac_work_hours/);
+});
+
+test('maintenance setup reuses existing helpers and does not count twice', async () => {
+  const states = { 'climate.ac': { state: 'off', attributes: {} }, 'counter.ac_filter_runs': { state: '5', attributes: {} }, 'input_number.ac_work_hours': { state: '1', attributes: {} }, 'input_datetime.ac_last_filter_clean': { state: '', attributes: {} }, 'input_datetime.ac_run_started': { state: '', attributes: {} } };
+  const h = fakeHass(states, { automation: ['automation.my_own_counter'] });
+  const { log } = await get('ensureMaintenance')(h, 'climate.ac');
+  assert.equal(h.ws.filter((m) => m.type.endsWith('/create')).length, 0);
+  assert.equal(h.api.length, 0);
+  assert.match(log.join(' '), /already done by automation\.my_own_counter/);
+});
