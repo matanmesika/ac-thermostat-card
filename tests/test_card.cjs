@@ -158,3 +158,39 @@ test('maintenance setup reuses existing helpers and does not count twice', async
   assert.equal(h.api.length, 0);
   assert.match(log.join(' '), /already done by automation\.my_own_counter/);
 });
+
+test('timed run: single-shot off schedule, tagged and kept out of the weekly list', () => {
+  const t = get('buildTimer')('climate.ac', '23:30:00', 'ac_tag', 'AC timer');
+  assert.equal(t.repeat_type, 'single');
+  assert.deepEqual(JSON.parse(JSON.stringify(t.weekdays)), ['daily']);
+  assert.equal(t.timeslots.length, 1);
+  assert.equal(t.timeslots[0].start, '23:30:00');
+  assert.equal(t.timeslots[0].actions[0].service_data.hvac_mode, 'off');
+  assert.deepEqual(JSON.parse(JSON.stringify(t.tags)), ['ac_tag', 'ac_timer']);
+  assert.equal(get('isTimer')(t), true);
+  assert.equal(get('isTimer')(get('buildSchedule')('climate.ac', { days: ['sun'], start: '06:00', stop: '07:00', mode: 'cool', temperature: 24 }, 'ac_tag')), false);
+  assert.match(get('haClock')(new Date(Date.UTC(2026, 0, 1, 22, 5, 9)), 'Asia/Jerusalem'), /^00:05:09$/);
+});
+
+test('timed run: start sets mode, temperature and fan and adds the off timer; its own sheet shows it and cancel removes it', async () => {
+  const calls = [], svc = [];
+  const card = new (elements.get('ac-thermostat-card'))();
+  card.setConfig({ entity: 'climate.ac', schedule: { tag: 'ac' } });
+  card._hass = { config: { time_zone: 'Asia/Jerusalem' }, states: { 'climate.ac': { entity_id: 'climate.ac', state: 'off', attributes: { hvac_modes: ['off', 'cool'] } } },
+    callService: async (...a) => { svc.push(a); }, callApi: async (m, p, d) => { calls.push([m, p, d]); return {}; } };
+  card._render = () => {}; card._loadSchedules = async () => {};
+  card._schedules = [];
+  card._tdraft = { min: 120, mode: 'cool', temperature: 23, fan: 'low' };
+  await card._startTimer();
+  assert.deepEqual(svc.map((x) => x[1]), ['set_hvac_mode', 'set_temperature', 'set_fan_mode']);
+  assert.equal(svc[1][2].temperature, 23);
+  assert.equal(calls[0][1], 'scheduler/add'); assert.equal(calls[0][2].repeat_type, 'single');
+  const at = new Date(Date.now() + 90 * 60000);
+  card._schedules = [{ schedule_id: 't1', tags: ['ac', 'ac_timer'], timestamps: [at.toISOString()], next_entries: [0], timeslots: calls[0][2].timeslots },
+    { schedule_id: 's1', tags: ['ac'], weekdays: ['sun'], timeslots: [{ start: '06:00:00', stop: '07:00:00', actions: [{ service: 'climate.set_hvac_mode', entity_id: 'climate.ac', service_data: { hvac_mode: 'cool' } }] }] }];
+  assert.match(card._timerTab(), /data-action="tcancel"/);
+  assert.equal((card._scheduleTab().match(/class="sched"/g) || []).length, 1);
+  assert.match(card._quick(), /data-value="timer"/);
+  await card._cancelTimers();
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[1])), ['POST', 'scheduler/remove', { schedule_id: 't1' }]);
+});
