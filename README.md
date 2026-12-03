@@ -92,7 +92,18 @@ maintenance:
   reset: script.reset_ac_filter_maintenance       # optional
 ```
 
-The filter shows **Clean soon** at 80% of either limit and **Needs cleaning** at 100%. **Filter cleaned** runs the `reset` script with `counter_entity` and `datetime_entity` as variables. Without a script, it resets the counter and sets the date itself.
+The filter shows **Clean soon** at 80% of either limit and **Needs cleaning** at 100%. **Filter cleaned** runs the `reset` script with `counter_entity` and `datetime_entity` as variables. Without a script, it resets the counter and the work hours (when they are an `input_number`) and sets the date itself.
+
+**Automatic setup:** in the card editor, open **Maintenance** and turn on **Create the maintenance sensors for this AC**. For the chosen `climate` entity the card creates whatever is missing, named after the entity (`climate.living_room_ac` → `living_room_ac_…`):
+
+| Helper | Entity |
+|---|---|
+| Starts counter | `counter.<ac>_filter_runs` |
+| Work hours | `input_number.<ac>_work_hours` (h) |
+| Last cleaning | `input_datetime.<ac>_last_filter_clean` |
+| Run started | `input_datetime.<ac>_run_started` |
+
+It also creates the automation **AC maintenance - &lt;name&gt;**, which counts each start and adds the run hours when the AC turns off. Helpers that already exist are reused, and the automation is skipped when another automation already counts this AC, so nothing is counted twice. It fills in the maintenance options and the default limits; save the card to keep them. Needs an admin user.
 
 ### Schedules
 
@@ -102,6 +113,8 @@ schedule:
 ```
 
 Without a tag, the card shows every Scheduler schedule whose actions target this `climate` entity.
+
+**Automatic setup:** turn on **Set up schedules for this AC** under **Schedules** in the editor. It sets the tag to the entity's name (`living_room_ac`) and checks that the Scheduler integration is installed. Schedules need no extra helpers. An end time before the start time runs overnight (for example 23:00–07:00).
 
 ### All options
 
