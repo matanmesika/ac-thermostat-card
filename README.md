@@ -28,6 +28,7 @@ A thermostat card for a split air conditioner in Home Assistant. It controls the
   - `medium`: target with − / + and power, mode icons, and the pop-up buttons.
   - `compact`: a single row. Tapping the name opens Home Assistant's details dialog.
 - **Schedules pop-up:** weekly on/off schedules with mode, temperature and fan, stored in the [Scheduler integration](https://github.com/nielsfaber/scheduler-component).
+- **Timed run:** in the Schedules pop-up, pick 30 min, 1, 2 or 3 hours and tap **Start**. The AC turns on now (in its last mode) and turns off by itself at the end. The off time is a one-time Scheduler entry, so it runs on the server even when no browser is open. The pop-up shows when it turns off and how long is left, with a button to cancel. Turning the AC off from the card cancels the timer too.
 - **Maintenance pop-up:**
   - Filter status from a starts counter and/or a work-hours sensor, with a "Filter cleaned" button.
   - The unit's own sensors: fault, compressor, return air, coil, outdoor temperature, indoor and outdoor fan, and the 4-way valve.
