@@ -159,6 +159,19 @@ test('maintenance setup reuses existing helpers and does not count twice', async
   assert.match(log.join(' '), /already done by automation\.my_own_counter/);
 });
 
+test('maintenance setup uses the helpers picked in the card and counts into them', async () => {
+  const states = { 'climate.ac': { state: 'off', attributes: {} }, 'counter.my_runs': { state: '7', attributes: {} }, 'input_number.my_hours': { state: '2', attributes: {} } };
+  const h = fakeHass(states);
+  const { config } = await get('ensureMaintenance')(h, 'climate.ac', 'AC', { starts: 'counter.my_runs', work_hours: 'input_number.my_hours' });
+  assert.equal(config.starts, 'counter.my_runs');
+  assert.equal(config.work_hours, 'input_number.my_hours');
+  assert.deepEqual(h.ws.filter((m) => m.type.endsWith('/create')).map((m) => m.type), ['input_datetime/create', 'input_datetime/create']);
+  const auto = JSON.stringify(h.api[0][2]);
+  assert.match(auto, /counter\.my_runs/);
+  assert.match(auto, /input_number\.my_hours/);
+  assert.doesNotMatch(auto, /ac_filter_runs|ac_work_hours/);
+});
+
 test('timed run: single-shot off schedule, tagged and kept out of the weekly list', () => {
   const t = get('buildTimer')('climate.ac', '23:30:00', 'ac_tag', 'AC timer');
   assert.equal(t.repeat_type, 'single');
