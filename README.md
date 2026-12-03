@@ -104,7 +104,7 @@ The filter shows **Clean soon** at 80% of either limit and **Needs cleaning** at
 | Last cleaning | `input_datetime.<ac>_last_filter_clean` |
 | Run started | `input_datetime.<ac>_run_started` |
 
-It also creates the automation **AC maintenance - &lt;name&gt;**, which counts each start and adds the run hours when the AC turns off. Helpers that already exist are reused, and the automation is skipped when another automation already counts this AC, so nothing is counted twice. It fills in the maintenance options and the default limits; save the card to keep them. Needs an admin user.
+It also creates the automation **AC maintenance - &lt;name&gt;**, which counts each start and adds the run hours when the AC turns off. Pick targets in **Send on/off and filter messages to** (`maintenance.notify`) and it also sends a message when the AC turns on (by hand, or by which schedule and its time range) and off (how long it ran), and every morning at 09:00 while the filter needs cleaning (starts and work hours against the limits); each message has a title, one sentence and the details on one line. Picking targets later writes the automation again with the messages. Helpers that already exist are reused, and the automation is skipped when another automation already counts this AC, so nothing is counted twice. It fills in the maintenance options and the default limits; save the card to keep them. Needs an admin user.
 
 ### Schedules
 
