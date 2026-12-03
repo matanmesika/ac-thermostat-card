@@ -226,3 +226,11 @@ test('timed run: start sets mode, temperature and fan and adds the off timer; it
   await card._cancelTimers();
   assert.deepEqual(JSON.parse(JSON.stringify(calls[1])), ['POST', 'scheduler/remove', { schedule_id: 't1' }]);
 });
+
+test('maintenance messages use the house titles', () => {
+  const h = { starts: 'counter.a', work_hours: 'input_number.b', last_clean: 'input_datetime.c', started: 'input_datetime.d' };
+  const a = get('maintenanceAutomation')('climate.x', 'Tadiran WIND 47', h, { notify: ['notify.p'] });
+  const titles = new Set([...JSON.stringify(a).matchAll(/"title":"([^"]*)"/g)].map((m) => m[1]));
+  assert.deepEqual([...titles].sort(), ['❄️ AC Notification', '🔧 AC Maintenance']);
+  assert.match(JSON.stringify(a), /Tadiran WIND 47 was turned on\./);
+});
