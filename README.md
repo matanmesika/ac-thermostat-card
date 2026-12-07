@@ -104,7 +104,18 @@ The filter shows **Clean soon** at 80% of either limit and **Needs cleaning** at
 | Last cleaning | `input_datetime.<ac>_last_filter_clean` |
 | Run started | `input_datetime.<ac>_run_started` |
 
-It also creates the automation **AC maintenance - &lt;name&gt;**, which counts each start and adds the run hours when the AC turns off. Pick targets in **Send on/off and filter messages to** (`maintenance.notify`) and it also sends a message when the AC turns on (by hand, or by which schedule and its time range) and off (how long it ran), and every morning at 09:00 while the filter needs cleaning (starts and work hours against the limits); each message has a title, one sentence and the details on one line. Picking targets later writes the automation again with the messages. Helpers that already exist are reused, and the automation is skipped when another automation already counts this AC, so nothing is counted twice. It fills in the maintenance options and the default limits; save the card to keep them. Needs an admin user.
+The helpers are named after the AC, with a dash: **&lt;AC&gt; - Filter Runs**, **&lt;AC&gt; - Work Hours**, **&lt;AC&gt; - Last Filter Clean**, **&lt;AC&gt; - Run Started**. Helpers the card made before with the older names get the dash; a name you gave a helper yourself is kept.
+
+**One automation for every AC:** each AC set up in a card adds its own part to one automation, **AC - Notifications & Maintenance** (just **AC - Maintenance** while no messages are sent). Its part counts each start and adds the run hours when the AC turns off. It also sends a message when the AC turns on (by hand, or by which schedule and its time range) and off (how long it ran), and every morning at 09:00 while the filter needs cleaning (starts and work hours against the limits). Each message has a title, one sentence and the details on one line. Setting up an AC again replaces only that AC's part. A name you gave the automation yourself is kept. An older **AC maintenance - &lt;name&gt;** automation from the card is folded in and removed.
+
+**Who gets the messages** (`maintenance.notify`, several allowed):
+- the targets picked in **Send on/off and filter messages to**;
+- **All phones**: every phone with the Home Assistant app;
+- **Home Assistant notifications**: the bell in Home Assistant.
+
+Left empty, a new AC gets the same targets as the other ACs in the automation. When it is the first, it gets the phone of whoever sets it up: their person's tracker, the phone with the same name, or the one phone named after them. When no phone is found, the messages go to Home Assistant notifications, so none is lost. The card fills the choice in, so you see it before saving.
+
+Helpers that already exist are reused. When another automation that is on already counts this AC, the card leaves the counting to it, so nothing is counted twice; turn that automation off and set up again to let the card take over. It fills in the maintenance options and the default limits; save the card to keep them. Needs an admin user.
 
 ### Schedules
 
