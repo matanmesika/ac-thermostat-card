@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0 — 2026-12-07
+
+One automation for every AC (AC - Notifications & Maintenance), helper names with a dash, and message targets: All phones, Home Assistant notifications, and a default from the other ACs or your own phone.
+
 ## v1.0.11 — 2026-11-30
 
 The repository now runs the HACS validation action on every change, ahead of joining the HACS default store. No changes to the card, its options or entities. See docs/releases/v1.0.11.md.
