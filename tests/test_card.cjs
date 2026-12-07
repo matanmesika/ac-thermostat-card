@@ -135,27 +135,34 @@ function fakeHass(states, related) {
     if (m.type === 'config/entity_registry/update') return { entity_entry: { entity_id: m.new_entity_id || m.entity_id } };
     if (m.type === 'search/related') return related || {};
     return {};
-  }, callApi: async (method, p, body) => { api.push([method, p, body]); return {}; } };
+  }, callApi: async (method, p, body) => { api.push([method, p, body]); if (method === 'GET') { if (getCfg?.[p]) return JSON.parse(JSON.stringify(getCfg[p])); throw new Error('404'); } return {}; } };
 }
+let getCfg;
+const posts = (h) => h.api.filter((x) => x[0] === 'POST');
 
-test('maintenance setup creates the missing helpers and one counting automation per AC', async () => {
+test('maintenance setup creates the missing helpers ("AC - Type" names) and its part of the one AC automation', async () => {
+  getCfg = undefined;
   const h = fakeHass({ 'climate.living_ac': { state: 'off', attributes: { friendly_name: 'Living AC' } } });
   const { config } = await get('ensureMaintenance')(h, 'climate.living_ac');
-  assert.deepEqual(JSON.parse(JSON.stringify(config)), { starts: 'counter.living_ac_filter_runs', work_hours: 'input_number.living_ac_work_hours', last_clean: 'input_datetime.living_ac_last_filter_clean' });
+  assert.deepEqual(JSON.parse(JSON.stringify(config)), { starts: 'counter.living_ac_filter_runs', work_hours: 'input_number.living_ac_work_hours', last_clean: 'input_datetime.living_ac_last_filter_clean', notify: ['persistent_notification'] });
   assert.deepEqual(h.ws.filter((m) => m.type.endsWith('/create')).map((m) => m.type), ['counter/create', 'input_number/create', 'input_datetime/create', 'input_datetime/create']);
-  assert.equal(h.api.length, 1);
-  assert.equal(h.api[0][1], 'config/automation/config/ac_card_maintenance_living_ac');
-  const auto = h.api[0][2];
+  assert.deepEqual(h.ws.filter((m) => m.type === 'config/entity_registry/update' && m.name).map((m) => m.name), ['Living AC - Filter Runs', 'Living AC - Work Hours', 'Living AC - Last Filter Clean', 'Living AC - Run Started']);
+  assert.equal(posts(h).length, 1);
+  assert.equal(posts(h)[0][1], 'config/automation/config/ac_notifications_maintenance');
+  const auto = posts(h)[0][2];
+  assert.equal(auto.alias, 'AC - Notifications & Maintenance');
+  assert.match(JSON.stringify(auto), /persistent_notification\.create/);
   assert.match(JSON.stringify(auto), /counter\.increment/);
   assert.match(JSON.stringify(auto), /input_number\.living_ac_work_hours/);
 });
 
 test('maintenance setup reuses existing helpers and does not count twice', async () => {
   const states = { 'climate.ac': { state: 'off', attributes: {} }, 'counter.ac_filter_runs': { state: '5', attributes: {} }, 'input_number.ac_work_hours': { state: '1', attributes: {} }, 'input_datetime.ac_last_filter_clean': { state: '', attributes: {} }, 'input_datetime.ac_run_started': { state: '', attributes: {} } };
+  states['automation.my_own_counter'] = { state: 'on', attributes: { id: 'mine' } };
   const h = fakeHass(states, { automation: ['automation.my_own_counter'] });
   const { log } = await get('ensureMaintenance')(h, 'climate.ac');
   assert.equal(h.ws.filter((m) => m.type.endsWith('/create')).length, 0);
-  assert.equal(h.api.length, 0);
+  assert.equal(posts(h).length, 0);
   assert.match(log.join(' '), /already done by automation\.my_own_counter/);
 });
 
@@ -166,7 +173,7 @@ test('maintenance setup uses the helpers picked in the card and counts into them
   assert.equal(config.starts, 'counter.my_runs');
   assert.equal(config.work_hours, 'input_number.my_hours');
   assert.deepEqual(h.ws.filter((m) => m.type.endsWith('/create')).map((m) => m.type), ['input_datetime/create', 'input_datetime/create']);
-  const auto = JSON.stringify(h.api[0][2]);
+  const auto = JSON.stringify(posts(h)[0][2]);
   assert.match(auto, /counter\.my_runs/);
   assert.match(auto, /input_number\.my_hours/);
   assert.doesNotMatch(auto, /ac_filter_runs|ac_work_hours/);
@@ -175,10 +182,12 @@ test('maintenance setup uses the helpers picked in the card and counts into them
 test('maintenance automation: messages on start, stop and a due filter, for this AC only', () => {
   const h = { starts: 'counter.x_filter_runs', work_hours: 'input_number.x_work_hours', last_clean: 'input_datetime.x_last_filter_clean', started: 'input_datetime.x_run_started' };
   const plain = get('maintenanceAutomation')('climate.x', 'Living AC', h);
-  assert.deepEqual([...plain.triggers.map((x) => x.id)], ['start', 'stop']);
+  assert.deepEqual([...plain.triggers.map((x) => x.id)], ['ac_x_start', 'ac_x_stop']);
   assert.ok(!JSON.stringify(plain).includes('notify'));
+  assert.equal(plain.alias, 'AC - Maintenance');
   const a = get('maintenanceAutomation')('climate.x', 'Living AC', h, { notify: ['notify.phone', 'notify.mobile_app_b'], starts_limit: 100, hours_limit: 90, isEntity: (t) => t === 'notify.phone' });
-  assert.deepEqual([...a.triggers.map((x) => x.id)], ['start', 'stop', 'filter_check']);
+  assert.deepEqual([...a.triggers.map((x) => x.id)], ['ac_x_start', 'ac_x_stop', 'ac_x_filter_check']);
+  assert.equal(a.alias, 'AC - Notifications & Maintenance');
   const json = JSON.stringify(a);
   assert.match(json, /climate\.x' in \(s\.attributes\.entities/);
   assert.match(json, /counter\.x_filter_runs'\) \| int\(0\) >= 100/);
@@ -233,4 +242,72 @@ test('maintenance messages use the house titles', () => {
   const titles = new Set([...JSON.stringify(a).matchAll(/"title":"([^"]*)"/g)].map((m) => m[1]));
   assert.deepEqual([...titles].sort(), ['❄️ AC Notification', '🔧 AC Maintenance']);
   assert.match(JSON.stringify(a), /Tadiran WIND 47 was turned on\./);
+});
+
+// ---------- 1.1.0: one automation for every AC, names, who gets the messages ----------
+const H = { starts: 'counter.s', work_hours: 'input_number.w', last_clean: 'input_datetime.l', started: 'input_datetime.r' };
+const ids = (a) => JSON.parse(JSON.stringify(a.triggers.map((t) => t.id)));
+
+test('every AC adds only its own part; setting one up again replaces just that part', () => {
+  let a = get('maintenanceAutomation')('climate.wind', 'Wind', H, { notify: ['notify.p'], isEntity: () => true });
+  a = get('maintenanceAutomation')('climate.wave', 'Wave', H, { notify: ['notify.p'], isEntity: () => true }, a);
+  assert.deepEqual(ids(a), ['ac_wind_start', 'ac_wind_stop', 'ac_wind_filter_check', 'ac_wave_start', 'ac_wave_stop', 'ac_wave_filter_check']);
+  a = get('maintenanceAutomation')('climate.wind', 'Wind', H, {}, a);
+  assert.deepEqual(ids(a), ['ac_wave_start', 'ac_wave_stop', 'ac_wave_filter_check', 'ac_wind_start', 'ac_wind_stop']);
+  assert.equal(a.actions[0].choose.length, 5);
+  assert.equal(a.alias, 'AC - Notifications & Maintenance');
+  assert.equal(a.max_exceeded, 'silent');
+});
+
+test('a name you gave the automation yourself is kept', () => {
+  const a = get('maintenanceAutomation')('climate.x', 'X', H, {}, { alias: 'My ACs', triggers: [], actions: [] });
+  assert.equal(a.alias, 'My ACs');
+});
+
+test('who gets the messages: the card, then the other ACs, then your phone, then Home Assistant notifications', async () => {
+  const person = { 'person.me': { state: 'home', attributes: { user_id: 'u1', device_trackers: ['device_tracker.my_phone'] } } };
+  const entities = { 'device_tracker.my_phone': { entity_id: 'device_tracker.my_phone', device_id: 'd1' }, 'notify.my_phone': { entity_id: 'notify.my_phone', device_id: 'd1', platform: 'mobile_app' }, 'notify.other': { entity_id: 'notify.other', device_id: 'd2', platform: 'mobile_app' } };
+  const mk = () => { const h = fakeHass({ 'climate.ac': { state: 'off', attributes: {} }, 'notify.my_phone': { state: 'x', attributes: {} }, 'notify.other': { state: 'x', attributes: {} }, ...person }); h.user = { id: 'u1' }; h.entities = entities; return h; };
+  getCfg = undefined;
+  let r = await get('ensureMaintenance')(mk(), 'climate.ac');
+  assert.deepEqual(JSON.parse(JSON.stringify(r.config.notify)), ['notify.my_phone'], 'your phone');
+  getCfg = { 'config/automation/config/ac_notifications_maintenance': get('maintenanceAutomation')('climate.wave', 'Wave', H, { notify: ['notify.other'], isEntity: () => true }) };
+  r = await get('ensureMaintenance')(mk(), 'climate.ac');
+  assert.deepEqual(JSON.parse(JSON.stringify(r.config.notify)), ['notify.other'], 'the same as the other ACs');
+  r = await get('ensureMaintenance')(mk(), 'climate.ac', 'AC', {}, { notify: ['all_phones'] });
+  assert.deepEqual(JSON.parse(JSON.stringify(r.config.notify)), ['all_phones']);
+  const h = mk(); await get('ensureMaintenance')(h, 'climate.ac', 'AC', {}, { notify: ['all_phones'] });
+  const json = JSON.stringify(posts(h)[0][2]);
+  assert.ok(json.includes('notify.my_phone') && json.includes('notify.other'), 'all phones are spelled out');
+  getCfg = undefined;
+});
+
+test('sensors the card named before get the dash; your own names are kept; the older per-AC automation is folded in', async () => {
+  getCfg = undefined;
+  const states = { 'climate.ac': { state: 'off', attributes: {} }, 'counter.ac_filter_runs': { state: '5', attributes: { friendly_name: 'AC Filter Runs' } }, 'input_number.ac_work_hours': { state: '1', attributes: { friendly_name: 'My hours' } }, 'automation.old': { state: 'on', attributes: { id: 'ac_card_maintenance_ac' } } };
+  const h = fakeHass(states, { automation: ['automation.old'] });
+  const { log } = await get('ensureMaintenance')(h, 'climate.ac', 'AC');
+  const renamed = h.ws.filter((m) => m.type === 'config/entity_registry/update' && m.name && !m.new_entity_id).map((m) => [m.entity_id, m.name]);
+  assert.ok(renamed.some(([id, n]) => id === 'counter.ac_filter_runs' && n === 'AC - Filter Runs'));
+  assert.ok(!renamed.some(([id]) => id === 'input_number.ac_work_hours'));
+  assert.ok(h.api.some((x) => x[0] === 'DELETE' && x[1] === 'config/automation/config/ac_card_maintenance_ac'));
+  assert.match(log.join(' '), /now part of it/);
+});
+
+test('an automation of your own that is off does not stop the card from counting', async () => {
+  getCfg = undefined;
+  const states = { 'climate.ac': { state: 'off', attributes: {} }, 'automation.mine': { state: 'off', attributes: { id: 'mine' } } };
+  const h = fakeHass(states, { automation: ['automation.mine'] });
+  await get('ensureMaintenance')(h, 'climate.ac');
+  assert.equal(posts(h).length, 1);
+});
+
+test('your phone is found also when your tracker comes from another integration', () => {
+  const states = { 'person.dana': { state: 'home', attributes: { user_id: 'u9', friendly_name: 'Dana Levi', device_trackers: ['device_tracker.danas_phone'] } } };
+  const entities = { 'device_tracker.danas_phone': { device_id: 'icloud' }, 'notify.danas_phone': { device_id: 'p1', platform: 'mobile_app' }, 'notify.other': { device_id: 'p2', platform: 'mobile_app' } };
+  assert.equal(get('myPhone')({ user: { id: 'u9' }, states, entities, devices: {} }), 'notify.danas_phone', 'same name as the tracker');
+  const e2 = { 'device_tracker.x': { device_id: 'icloud' }, 'notify.iphone_15': { device_id: 'p1', platform: 'mobile_app' }, 'notify.other': { device_id: 'p2', platform: 'mobile_app' } };
+  const s2 = { 'person.dana': { state: 'home', attributes: { user_id: 'u9', friendly_name: 'Dana Levi', device_trackers: ['device_tracker.x'] } } };
+  assert.equal(get('myPhone')({ user: { id: 'u9' }, states: s2, entities: e2, devices: { p1: { name: 'Dana’s iPhone' }, p2: { name: 'Tom’s Pixel' } } }), 'notify.iphone_15', 'the phone named after you');
+  assert.equal(get('myPhone')({ user: { id: 'u9' }, states: s2, entities: e2, devices: { p1: { name: 'iPhone' }, p2: { name: 'Pixel' } } }), undefined, 'nothing fits: no guess');
 });
