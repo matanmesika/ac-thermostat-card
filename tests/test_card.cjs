@@ -236,11 +236,11 @@ test('timed run: start sets mode, temperature and fan and adds the off timer; it
   assert.deepEqual(JSON.parse(JSON.stringify(calls[1])), ['POST', 'scheduler/remove', { schedule_id: 't1' }]);
 });
 
-test('maintenance messages use the house titles', () => {
+test('maintenance messages are titled with the AC name', () => {
   const h = { starts: 'counter.a', work_hours: 'input_number.b', last_clean: 'input_datetime.c', started: 'input_datetime.d' };
   const a = get('maintenanceAutomation')('climate.x', 'Tadiran WIND 47', h, { notify: ['notify.p'] });
   const titles = new Set([...JSON.stringify(a).matchAll(/"title":"([^"]*)"/g)].map((m) => m[1]));
-  assert.deepEqual([...titles].sort(), ['❄️ AC Notification', '🔧 AC Maintenance']);
+  assert.deepEqual([...titles].sort(), ['❄️ Tadiran WIND 47', '🔧 Tadiran WIND 47 - Maintenance']);
   assert.match(JSON.stringify(a), /Tadiran WIND 47 was turned on\./);
 });
 
@@ -310,4 +310,14 @@ test('your phone is found also when your tracker comes from another integration'
   const s2 = { 'person.dana': { state: 'home', attributes: { user_id: 'u9', friendly_name: 'Dana Levi', device_trackers: ['device_tracker.x'] } } };
   assert.equal(get('myPhone')({ user: { id: 'u9' }, states: s2, entities: e2, devices: { p1: { name: 'Dana’s iPhone' }, p2: { name: 'Tom’s Pixel' } } }), 'notify.iphone_15', 'the phone named after you');
   assert.equal(get('myPhone')({ user: { id: 'u9' }, states: s2, entities: e2, devices: { p1: { name: 'iPhone' }, p2: { name: 'Pixel' } } }), undefined, 'nothing fits: no guess');
+});
+
+test('a helper picked in the card that the card named before also gets the dash', async () => {
+  getCfg = undefined;
+  const states = { 'climate.ac': { state: 'off', attributes: {} }, 'counter.my_runs': { state: '7', attributes: { friendly_name: 'Den AC Filter Runs' } }, 'input_number.my_hours': { state: '2', attributes: { friendly_name: 'Hours I count' } } };
+  const h = fakeHass(states);
+  await get('ensureMaintenance')(h, 'climate.ac', 'Den AC', { starts: 'counter.my_runs', work_hours: 'input_number.my_hours' });
+  const renamed = h.ws.filter((m) => m.type === 'config/entity_registry/update' && m.entity_id === 'counter.my_runs').map((m) => m.name);
+  assert.deepEqual(renamed, ['Den AC - Filter Runs']);
+  assert.ok(!h.ws.some((m) => m.type === 'config/entity_registry/update' && m.entity_id === 'input_number.my_hours'), 'your own name is kept');
 });
