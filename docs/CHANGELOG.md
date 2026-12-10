@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.2 — 2026-12-09
+
+Pop-ups sit in the middle of the card and keep one size: Timer, Maintenance and the schedule editor fit their content, the list of schedules has a fixed size. The card draws once when the dashboard loads. No changes to options or entities. See docs/releases/v1.1.2.md.
+
 ## v1.1.0 — 2026-12-07
 
 One automation for every AC (AC - Notifications & Maintenance), helper names with a dash, and message targets: All phones, Home Assistant notifications, and a default from the other ACs or your own phone.
