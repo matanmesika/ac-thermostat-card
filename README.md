@@ -104,7 +104,7 @@ The filter shows **Clean soon** at 80% of either limit and **Needs cleaning** at
 | Last cleaning | `input_datetime.<ac>_last_filter_clean` |
 | Run started | `input_datetime.<ac>_run_started` |
 
-The helpers are named after the AC, with a dash: **&lt;AC&gt; - Filter Runs**, **&lt;AC&gt; - Work Hours**, **&lt;AC&gt; - Last Filter Clean**, **&lt;AC&gt; - Run Started**. Helpers the card made before with the older names get the dash; a name you gave a helper yourself is kept.
+The helpers are named after the AC, with a dash: **&lt;AC&gt; - Filter Runs**, **&lt;AC&gt; - Work Hours**, **&lt;AC&gt; - Last Filter Clean**, **&lt;AC&gt; - Run Started**. The card's own helpers made by an older version with the older names get the dash; a helper you picked in the card, or named yourself, is never renamed.
 
 **One automation for every AC:** each AC set up in a card adds its own part to one automation, **AC - Notifications & Maintenance** (just **AC - Maintenance** while no messages are sent). Its part counts each start and adds the run hours when the AC turns off. It also sends a message when the AC turns on (by hand, or by which schedule and its time range) and off (how long it ran), and every morning at 09:00 while the filter needs cleaning (starts and work hours against the limits). Each message has a title, one sentence and the details on one line. Setting up an AC again replaces only that AC's part. A name you gave the automation yourself is kept. An older **AC maintenance - &lt;name&gt;** automation from the card is folded in and removed.
 
