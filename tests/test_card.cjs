@@ -379,7 +379,7 @@ test('editing preserves single and recurring schedule metadata', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(repeat.weekdays)), ['sun', 'mon']);
 });
 
-test('new form has no selected days and uses 24-hour time selectors', () => {
+test('new form uses native time inputs and starts with no selected days', () => {
   const card = new (elements.get('ac-thermostat-card'))();
   card._config = { entity: 'climate.ac', language: 'en' };
   card._hass = { states: {} };
@@ -390,11 +390,11 @@ test('new form has no selected days and uses 24-hour time selectors', () => {
   assert.equal(card._draft.days.length, 0);
   const html = card._draftForm();
   assert.equal((html.match(/data-action="day"[^>]*aria-pressed="false"/g) || []).length, 7);
-  assert.match(html, /value="23">23/);
-  assert.match(html, /value="59">59/);
-  assert.doesNotMatch(html, /type="time"/);
-  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'hour' }, value: '18' }] });
-  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'minute' }, value: '05' }] });
+  assert.equal((html.match(/type="time" lang="en-GB" dir="ltr" step="60" required/g) || []).length, 2);
+  assert.doesNotMatch(html, /<select/);
+  card._change({ composedPath: () => [{ dataset: { field: 'start' }, value: '18:05' }] });
+  assert.equal(card._draft.start, '18:05');
+  card._change({ composedPath: () => [{ dataset: { field: 'unrelated' }, value: '09:00' }] });
   assert.equal(card._draft.start, '18:05');
 });
 

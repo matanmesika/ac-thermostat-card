@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.5 — 2026-12-15
+
+Restore the native start and end time picker used in v1.1.3. Request a 24-hour locale and retain one-time scheduling when no days are selected. Correct the displayed card version.
+
 ## v1.1.4 — 2026-12-15
 
 New schedules start with no days selected and run once at the next local start time if saved without days. Select days to repeat weekly. Time selectors use 24-hour hours and minutes. See docs/releases/v1.1.4.md.
