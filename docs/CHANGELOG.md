@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.6 — 2026-12-15
+
+Constrain native time inputs to their grid columns on narrow screens. Label schedule times Start and End in both languages.
+
 ## v1.1.5 — 2026-12-15
 
 Restore the native start and end time picker used in v1.1.3. Request a 24-hour locale and retain one-time scheduling when no days are selected. Correct the displayed card version.

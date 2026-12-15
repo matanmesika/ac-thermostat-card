@@ -413,3 +413,15 @@ test('saving without days posts a single schedule and invalid times are rejected
   await card._saveDraft();
   assert.equal(calls.length, 1);
 });
+
+test('schedule time labels and columns stay separate in both languages', () => {
+  const strings = get('STRINGS');
+  assert.equal(strings.en.time_start, 'Start');
+  assert.equal(strings.en.time_end, 'End');
+  assert.equal(strings.he.time_start, 'התחלה');
+  assert.equal(strings.he.time_end, 'סיום');
+  const styles = get('STYLES');
+  assert.match(styles, /\.times\{[^}]*gap:12px/);
+  assert.match(styles, /\.times \.time-label\{[^}]*min-width:0/);
+  assert.match(styles, /\.times input\{[^}]*max-width:100%/);
+});
