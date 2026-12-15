@@ -90,7 +90,7 @@ const STRINGS = {
     from: "From", to: "To", days: "Days", every_day: "Every day", weekdays_short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     timer: "Run for a set time", timer_short: "Timer", timer_none: "Not set", timer_start: "Start", timer_cancel: "Cancel timer", timer_off_at: "Turns off at {t}", timer_left: "{m} left", min_short: "{n} min", hour_short: "{n} h",
     no_schedules: "No schedules yet.", need_scheduler: "Install the Scheduler integration (nielsfaber/scheduler-component) to use schedules.",
-    pick_day: "Pick at least one day", bad_time: "Start and end time must be different", confirm_delete: "Tap again to delete",
+    once: "Once", once_hint: "No days selected runs once at the next start time.", hour: "Hour", minute: "Minute", bad_time: "Start and end time must be different", confirm_delete: "Tap again to delete",
     next: "Next", error: "Something went wrong", close: "Close", back: "Back", next_run: "Next: {d} {t}", n_schedules: "{n} schedules", no_sched_short: "None yet",
     editor_entity: "Air conditioner (climate)", editor_name: "Name", editor_logo: "Logo (optional, local URL)", editor_language: "Language", editor_layout: "Layout", layout_full: "Full", layout_medium: "Medium", layout_compact: "Compact row", editor_auto: "Automatic",
     editor_sensors: "Sensors (optional, found automatically)", editor_maint: "Maintenance", editor_starts: "Starts counter", editor_hours: "Work hours sensor", editor_last: "Last cleaning (date/time)",
@@ -117,7 +117,7 @@ const STRINGS = {
     from: "מ־", to: "עד", days: "ימים", every_day: "כל יום", weekdays_short: ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"],
     timer: "הפעלה לזמן מוקצב", timer_short: "טיימר", timer_none: "לא מוגדר", timer_start: "הפעל", timer_cancel: "ביטול טיימר", timer_off_at: "ייכבה ב־{t}", timer_left: "נותרו {m}", min_short: "{n} דק׳", hour_short: "{n} שע׳",
     no_schedules: "אין עדיין תזמונים.", need_scheduler: "כדי להשתמש בתזמונים צריך להתקין את האינטגרציה Scheduler (nielsfaber/scheduler-component).",
-    pick_day: "בחר לפחות יום אחד", bad_time: "שעת ההתחלה והסיום חייבות להיות שונות", confirm_delete: "הקש שוב למחיקה",
+    once: "חד־פעמי", once_hint: "ללא בחירת ימים התזמון יפעל פעם אחת בשעת ההתחלה הקרובה.", hour: "שעה", minute: "דקה", bad_time: "שעת ההתחלה והסיום חייבות להיות שונות", confirm_delete: "הקש שוב למחיקה",
     next: "הבא", error: "משהו השתבש", close: "סגירה", back: "חזרה", next_run: "הבא: {d} {t}", n_schedules: "{n} תזמונים", no_sched_short: "אין עדיין",
     editor_entity: "מזגן (climate)", editor_name: "שם", editor_logo: "לוגו (אופציונלי, כתובת מקומית)", editor_language: "שפה", editor_layout: "תצוגה", layout_full: "מלאה", layout_medium: "בינונית", layout_compact: "שורה קטנה", editor_auto: "אוטומטי",
     editor_sensors: "חיישנים (רשות, מזוהים אוטומטית)", editor_maint: "תחזוקה", editor_starts: "מונה הפעלות", editor_hours: "חיישן שעות עבודה", editor_last: "ניקוי אחרון (תאריך ושעה)",
@@ -358,7 +358,8 @@ function scheduleSummary(item, lang) {
   const days = item.weekdays || [];
   const names = tr(lang, "weekdays_short");
   let dayText;
-  if (days.includes("daily") || days.length === 7) dayText = tr(lang, "every_day");
+  if (item.repeat_type === "single") dayText = [tr(lang, "once"), item.start_date].filter(Boolean).join(" · ");
+  else if (days.includes("daily") || days.length === 7) dayText = tr(lang, "every_day");
   else if (days.includes("workday")) dayText = names.slice(0, 5).join(" ");
   else dayText = WEEKDAYS.filter((d) => days.includes(d)).map((d) => names[WEEKDAYS.indexOf(d)]).join(" ");
   const on = (item.timeslots || [])[0];
@@ -373,16 +374,42 @@ function scheduleSummary(item, lang) {
   return { dayText, range, mode, temp };
 }
 
-function buildSchedule(entity, draft, tag) {
+// The next occurrence of a wall-clock time in Home Assistant's timezone.
+function nextScheduleDate(start, now = new Date(), timeZone) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(now).filter((p) => p.type !== "literal").map((p) => [p.type, p.value]));
+  const date = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+  if (start <= parts.hour + ":" + parts.minute) date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+const validWallTime = (time) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
+const timeOptions = (count, selected) => Array.from({ length: count }, (_, n) =>
+  `<option value="${pad(n)}"${pad(n) === selected ? " selected" : ""}>${pad(n)}</option>`).join("");
+
+function buildSchedule(entity, draft, tag, now = new Date(), timeZone) {
   const on = [{ service: "climate.set_hvac_mode", entity_id: entity, service_data: { hvac_mode: draft.mode } }];
   if (["cool", "heat", "heat_cool", "auto"].includes(draft.mode) && draft.temperature !== undefined) on.push({ service: "climate.set_temperature", entity_id: entity, service_data: { temperature: Number(draft.temperature) } });
   if (draft.fan) on.push({ service: "climate.set_fan_mode", entity_id: entity, service_data: { fan_mode: draft.fan } });
-  const weekdays = draft.days.length === 7 ? ["daily"] : WEEKDAYS.filter((d) => draft.days.includes(d));
+  const selected = WEEKDAYS.filter((d) => draft.days.includes(d));
+  const once = selected.length === 0;
+  const weekdays = once || selected.length === 7 ? ["daily"] : selected;
   const timeslots = [{ start: `${draft.start}:00`, stop: `${draft.stop}:00`, actions: on }];
   // Second slot at the end time turns the unit off.
   timeslots.push({ start: `${draft.stop}:00`, actions: [{ service: "climate.set_hvac_mode", entity_id: entity, service_data: { hvac_mode: "off" } }] });
-  const item = { weekdays, timeslots, repeat_type: "repeat" };
-  if (tag) item.tags = [tag];
+  const previous = draft.item;
+  const nextDate = once ? nextScheduleDate(draft.start, now, timeZone) : null;
+  const previousDate = previous?.repeat_type === "single" ? previous.start_date : null;
+  const item = {
+    weekdays, timeslots, repeat_type: once ? "single" : "repeat",
+    start_date: once ? (previousDate && previousDate > nextDate ? previousDate : nextDate)
+      : (previous?.repeat_type !== "single" ? previous?.start_date ?? null : null),
+    end_date: once || previous?.repeat_type === "single" ? null : previous?.end_date ?? null,
+  };
+  const tags = [...new Set([...(previous?.tags || []), ...(tag ? [tag] : [])])];
+  if (tags.length) item.tags = tags;
+  if (previous?.name) item.name = previous.name;
   return item;
 }
 
@@ -405,9 +432,10 @@ function draftFrom(item) {
   const s = item.timeslots?.[0] || {};
   const end = item.timeslots?.[1]?.start || s.stop || "";
   const act = s.actions || [];
-  const days = item.weekdays?.includes("daily") ? [...WEEKDAYS] : WEEKDAYS.filter((d) => item.weekdays?.includes(d));
+  const days = item.repeat_type === "single" ? [] : item.weekdays?.includes("daily") ? [...WEEKDAYS] : WEEKDAYS.filter((d) => item.weekdays?.includes(d));
   return {
     id: item.schedule_id,
+    item,
     days,
     start: String(s.start || "07:00").slice(0, 5),
     stop: String(end || "09:00").slice(0, 5),
@@ -523,7 +551,9 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 .days button{padding:8px 0;border-radius:10px;background:var(--card-background-color,#fff);font-size:.85rem}
 .days button[aria-pressed=true]{background:var(--pick-bg);color:var(--pick-fg);box-shadow:var(--pick-ring);font-weight:600}
 .times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.times label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color)}
+.times .time-label{display:grid;gap:4px;font-size:12px;color:var(--secondary-text-color)}
+.time-picker{display:flex;align-items:center;gap:3px;min-width:0}
+.time-picker select{font:inherit;font-size:16px;padding:6px 3px;min-width:0;width:100%;border-radius:9px;border:1px solid var(--divider-color,#ccc);color:var(--primary-text-color);background:var(--card-background-color,#fff);color-scheme:light dark}
 .times input{font:inherit;font-size:16px;padding:9px 10px;border-radius:12px;border:1px solid var(--divider-color,#ccc);background:var(--card-background-color,#fff);color:var(--primary-text-color);color-scheme:light dark}
 .stepper{direction:ltr;display:flex;align-items:center;justify-content:space-between;padding:4px;border-radius:999px;background:var(--card-background-color,#fff)}
 .stepper b{font-size:18px;font-variant-numeric:tabular-nums}
@@ -635,7 +665,7 @@ ha-card[data-on=false] .cicon{color:var(--secondary-text-color);background:var(-
 .sheet .box,.sheet .form{background:none;border:0;border-radius:0;padding:0}
 .sheet .sched{border:0}
 .sheet .form.timer-on{padding:16px 12px}
-.sheet .tile,.sheet .days button,.sheet .stepper,.sheet .times input{background:var(--frosted-glass-control-surface,color-mix(in srgb,var(--primary-text-color,#000) 6%,transparent))}
+.sheet .tile,.sheet .days button,.sheet .stepper,.sheet .time-picker select{background:var(--frosted-glass-control-surface,color-mix(in srgb,var(--primary-text-color,#000) 6%,transparent))}
 ha-card[data-fixed]{height:100%}
 ha-card[data-fixed] .controls{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:auto;scrollbar-width:none}
 .controls::-webkit-scrollbar{display:none}
@@ -875,7 +905,7 @@ class AcThermostatCard extends HTMLElement {
         if (this._confirm === "clean") { this._confirm = undefined; this._resetFilter(); }
         else { this._confirm = "clean"; clearTimeout(this._confirmTimer); this._confirmTimer = setTimeout(() => { this._confirm = undefined; this._render(); }, 4000); }
         break;
-      case "add": this._draft = { days: [...WEEKDAYS], start: "07:00", stop: "09:00", mode: this._modes.includes("cool") ? "cool" : this._modes[0], temperature: this._target ?? 24, fan: this._fans.includes("auto") ? "auto" : this._fans[0] }; break;
+      case "add": this._draft = { days: [], start: "07:00", stop: "09:00", mode: this._modes.includes("cool") ? "cool" : this._modes[0], temperature: this._target ?? 24, fan: this._fans.includes("auto") ? "auto" : this._fans[0] }; break;
       case "edit": { const item = this._schedules?.find((s) => s.schedule_id === v); if (item) this._draft = draftFrom(item); break; }
       case "cancel": this._draft = undefined; this._message = ""; break;
       case "day": { const d = this._draft; d.days = d.days.includes(v) ? d.days.filter((x) => x !== v) : [...d.days, v]; break; }
@@ -901,7 +931,13 @@ class AcThermostatCard extends HTMLElement {
   _change(event) {
     const t = event.composedPath()[0];
     if (!this._draft || !t?.dataset?.field) return;
-    this._draft[t.dataset.field] = t.value;
+    const field = t.dataset.field;
+    if (!["start", "stop"].includes(field)) return;
+    const parts = this._draft[field].split(":");
+    if (t.dataset.part === "hour") parts[0] = t.value;
+    else if (t.dataset.part === "minute") parts[1] = t.value;
+    else return;
+    this._draft[field] = parts.join(":");
   }
   _nudge(dir) {
     const r = this._range;
@@ -949,11 +985,10 @@ class AcThermostatCard extends HTMLElement {
 
   async _saveDraft() {
     const d = this._draft;
-    if (!d.days.length) { this._message = this._t("pick_day"); this._render(); return; }
     // An end time before the start time runs overnight (e.g. 23:00–07:00); only equal times are refused.
-    if (d.start === d.stop) { this._message = this._t("bad_time"); this._render(); return; }
+    if (!validWallTime(d.start) || !validWallTime(d.stop) || d.start === d.stop) { this._message = this._t("bad_time"); this._render(); return; }
     if (this._schedBusy) return;
-    const item = buildSchedule(this._entity, d, this._config.schedule?.tag);
+    const item = buildSchedule(this._entity, d, this._config.schedule?.tag, new Date(), this._hass.config?.time_zone);
     this._schedBusy = true;
     try {
       // The scheduler integration takes add/edit/remove over its REST API (its websocket only lists schedules).
@@ -1127,9 +1162,16 @@ class AcThermostatCard extends HTMLElement {
   _draftForm() {
     const d = this._draft, names = this._t("weekdays_short");
     const days = WEEKDAYS.map((w, i) => `<button data-action="day" data-value="${w}" aria-pressed="${d.days.includes(w)}">${esc(names[i])}</button>`).join("");
+    const picker = (field, label) => {
+      const [hour, minute] = d[field].split(":");
+      return `<div class="time-label"><span>${esc(label)}</span><div class="time-picker" dir="ltr">
+        <select data-field="${field}" data-part="hour" aria-label="${esc(label + " " + this._t("hour"))}">${timeOptions(24, hour)}</select><span>:</span>
+        <select data-field="${field}" data-part="minute" aria-label="${esc(label + " " + this._t("minute"))}">${timeOptions(60, minute)}</select></div></div>`;
+    };
     return `<div class="form">
       <div class="days" role="group" aria-label="${esc(this._t("days"))}">${days}</div>
-      <div class="times"><label>${this._t("from")}<input type="time" data-field="start" value="${esc(d.start)}"></label><label>${this._t("to")}<input type="time" data-field="stop" value="${esc(d.stop)}"></label></div>
+      <div class="note">${esc(this._t("once_hint"))}</div>
+      <div class="times">${picker("start", this._t("from"))}${picker("stop", this._t("to"))}</div>
       ${this._settingsHtml(d, "d")}
       ${this._message ? `<div class="msg">${esc(this._message)}</div>` : ""}
       <div class="row"><button class="action-btn ghost" data-action="cancel">${this._t("cancel")}</button><button class="action-btn" data-action="save">${this._t("save")}</button></div>

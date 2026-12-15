@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+New schedules start with no days selected and run once at the next local start time if saved without days. Select days to repeat weekly. Time selectors use 24-hour hours and minutes.
+
 ## v1.1.3 — 2026-12-15
 
 Helpers you picked in the card are never renamed; only the card's own helpers get the dash. The climate entity's hvac_modes are escaped in the mode buttons. See docs/releases/v1.1.3.md.

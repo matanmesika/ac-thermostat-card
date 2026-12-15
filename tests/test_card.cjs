@@ -339,3 +339,77 @@ test('hvac mode values are escaped in the card HTML', () => {
   assert.ok(!/data-value="\$\{m\}" style="--m:/.test(src));
   assert.equal(get('esc')('x" onmouseover="y'), 'x&quot; onmouseover=&quot;y');
 });
+
+test('no selected days schedules one run at the next HA-local start', () => {
+  const build = get('buildSchedule');
+  const draft = { days: [], start: '21:00', stop: '22:30', mode: 'cool', temperature: 24 };
+  const now = new Date('2026-12-15T18:30:00Z');
+  const p = JSON.parse(JSON.stringify(build('climate.ac', draft, 'ac', now, 'Asia/Jerusalem')));
+  assert.equal(p.repeat_type, 'single');
+  assert.equal(p.start_date, '2026-12-15');
+  assert.equal(p.end_date, null);
+  assert.deepEqual(p.weekdays, ['daily']);
+  assert.deepEqual(p.tags, ['ac']);
+  assert.equal(p.timeslots[0].start, '21:00:00');
+  assert.equal(p.timeslots[1].start, '22:30:00');
+  assert.equal(p.timeslots[1].actions[0].service_data.hvac_mode, 'off');
+  assert.equal(build('climate.ac', { ...draft, start: '20:00', stop: '07:00' }, '', now, 'Asia/Jerusalem').start_date, '2026-12-16');
+  assert.equal(build('climate.ac', { ...draft, start: '00:00', stop: '07:00' }, '', new Date('2026-12-15T22:01:00Z'), 'Asia/Jerusalem').start_date, '2026-12-17');
+});
+
+test('editing preserves single and recurring schedule metadata', () => {
+  const build = get('buildSchedule'), from = get('draftFrom');
+  const now = new Date('2026-12-15T18:30:00Z');
+  const item = { schedule_id: 's1', repeat_type: 'single', start_date: '2026-12-20',
+    weekdays: ['daily'], tags: ['other', 'ac'], name: 'Bedroom',
+    timeslots: [{ start: '21:00:00', stop: '22:00:00', actions: [
+      { service: 'climate.set_hvac_mode', service_data: { hvac_mode: 'heat' } }
+    ] }, { start: '22:00:00', actions: [] }] };
+  const draft = from(item);
+  assert.equal(draft.days.length, 0);
+  const p = build('climate.ac', draft, 'ac', now, 'Asia/Jerusalem');
+  assert.equal(p.repeat_type, 'single');
+  assert.equal(p.start_date, '2026-12-20');
+  assert.equal(p.name, 'Bedroom');
+  assert.deepEqual(JSON.parse(JSON.stringify(p.tags)), ['other', 'ac']);
+  assert.match(get('scheduleSummary')(item, 'en').dayText, /Once.*2026-12-20/);
+  const repeat = build('climate.ac', { ...draft, days: ['mon', 'sun'] }, 'ac', now, 'Asia/Jerusalem');
+  assert.equal(repeat.repeat_type, 'repeat');
+  assert.equal(repeat.start_date, null);
+  assert.deepEqual(JSON.parse(JSON.stringify(repeat.weekdays)), ['sun', 'mon']);
+});
+
+test('new form has no selected days and uses 24-hour time selectors', () => {
+  const card = new (elements.get('ac-thermostat-card'))();
+  card._config = { entity: 'climate.ac', language: 'en' };
+  card._hass = { states: {} };
+  Object.defineProperties(card, { _modes: { value: ['cool'] }, _fans: { value: ['auto'] }, _target: { value: 24 } });
+  card._render = () => {}; card._settingsHtml = () => '';
+  const el = new (get('HTMLElement'))(); el.dataset = { action: 'add' };
+  card._click({ composedPath: () => [el] });
+  assert.equal(card._draft.days.length, 0);
+  const html = card._draftForm();
+  assert.equal((html.match(/data-action="day"[^>]*aria-pressed="false"/g) || []).length, 7);
+  assert.match(html, /value="23">23/);
+  assert.match(html, /value="59">59/);
+  assert.doesNotMatch(html, /type="time"/);
+  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'hour' }, value: '18' }] });
+  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'minute' }, value: '05' }] });
+  assert.equal(card._draft.start, '18:05');
+});
+
+test('saving without days posts a single schedule and invalid times are rejected', async () => {
+  const calls = [];
+  const card = new (elements.get('ac-thermostat-card'))();
+  card._config = { entity: 'climate.ac', schedule: { tag: 'ac' } };
+  card._hass = { config: { time_zone: 'Asia/Jerusalem' }, callApi: async (...args) => calls.push(args) };
+  card._render = () => {}; card._loadSchedules = async () => {};
+  card._draft = { days: [], start: '23:00', stop: '07:00', mode: 'cool' };
+  await card._saveDraft();
+  assert.equal(calls[0][1], 'scheduler/add');
+  assert.equal(calls[0][2].repeat_type, 'single');
+  assert.equal(calls[0][2].timeslots[1].start, '07:00:00');
+  card._draft = { days: [], start: '25:00', stop: '07:00', mode: 'cool' };
+  await card._saveDraft();
+  assert.equal(calls.length, 1);
+});

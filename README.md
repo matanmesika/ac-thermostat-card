@@ -27,7 +27,7 @@ A thermostat card for a split air conditioner in Home Assistant. It controls the
   - `full`: dial, modes, fan and the pop-up buttons.
   - `medium`: target with − / + and power, mode icons, and the pop-up buttons.
   - `compact`: a single row. Tapping the name opens Home Assistant's details dialog.
-- **Schedules pop-up:** weekly on/off schedules with mode, temperature and fan, stored in the [Scheduler integration](https://github.com/nielsfaber/scheduler-component).
+- **Schedules pop-up:** on/off schedules with mode, temperature and fan, stored in the [Scheduler integration](https://github.com/nielsfaber/scheduler-component).
 - **Timed run:** in the Schedules pop-up, pick 30 min, 1, 2 or 3 hours and tap **Start**. The AC turns on now (in its last mode) and turns off by itself at the end. The off time is a one-time Scheduler entry, so it runs on the server even when no browser is open. The pop-up shows when it turns off and how long is left, with a button to cancel. Turning the AC off from the card cancels the timer too.
 - **Maintenance pop-up:**
   - Filter status from a starts counter and/or a work-hours sensor, with a "Filter cleaned" button.
@@ -126,7 +126,7 @@ schedule:
 
 Without a tag, the card shows every Scheduler schedule whose actions target this `climate` entity.
 
-**Automatic setup:** turn on **Set up schedules for this AC** under **Schedules** in the editor. It sets the tag to the entity's name (`living_room_ac`) and checks that the Scheduler integration is installed. Schedules need no extra helpers. An end time before the start time runs overnight (for example 23:00–07:00).
+**Automatic setup:** turn on **Set up schedules for this AC** under **Schedules** in the editor. It sets the tag to the entity's name (`living_room_ac`) and checks that the Scheduler integration is installed. Schedules need no extra helpers. New schedules start with no days selected. Saving without selecting days runs once at the next start time in Home Assistant's timezone. Select days for a weekly schedule. Time selectors use 24-hour hours and minutes. An end time before the start time runs overnight (for example 23:00–07:00).
 
 ### All options
 
