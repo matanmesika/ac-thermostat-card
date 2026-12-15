@@ -1,0 +1,34 @@
+name: Publish v1.1.5
+on:
+  push:
+    branches: ['release/v1.1.5-native-picker']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: 9f3a3a0e6e429a1214c8552c2eb64ec00ebb5008
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse origin/main)" = "$TARGET_SHA"
+          git diff --exit-code "$TARGET_SHA" HEAD -- dist tests docs README.md hacs.json
+          node --check dist/ac-thermostat-card.js
+          node --test tests/test_card.cjs
+          if gh release view v1.1.5 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite.'
+            exit 1
+          fi
+          if git rev-parse --verify --quiet refs/tags/v1.1.5 >/dev/null; then
+            test "$(git rev-parse 'refs/tags/v1.1.5^{commit}')" = "$TARGET_SHA"
+          fi
+          gh release create v1.1.5 --repo "$GITHUB_REPOSITORY" --target "$TARGET_SHA" --title "AC Thermostat Card v1.1.5" --notes-file docs/releases/v1.1.5.md --latest
