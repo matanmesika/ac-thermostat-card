@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.7 — 2026-12-15
+
+Inset and clip the native time controls to prevent overlap on narrow screens. Add mobile WebKit layout verification.
+
 ## v1.1.6 — 2026-12-15
 
 Constrain native time inputs to their grid columns on narrow screens. Label schedule times Start and End in both languages.

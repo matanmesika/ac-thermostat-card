@@ -389,6 +389,7 @@ test('new form uses native time inputs and starts with no selected days', () => 
   card._click({ composedPath: () => [el] });
   assert.equal(card._draft.days.length, 0);
   const html = card._draftForm();
+  assert.equal((html.match(/class="time-control"/g) || []).length, 2);
   assert.equal((html.match(/data-action="day"[^>]*aria-pressed="false"/g) || []).length, 7);
   assert.equal((html.match(/type="time" lang="en-GB" dir="ltr" step="60" required/g) || []).length, 2);
   assert.doesNotMatch(html, /<select/);
@@ -423,5 +424,6 @@ test('schedule time labels and columns stay separate in both languages', () => {
   const styles = get('STYLES');
   assert.match(styles, /\.times\{[^}]*gap:12px/);
   assert.match(styles, /\.times \.time-label\{[^}]*min-width:0/);
-  assert.match(styles, /\.times input\{[^}]*max-width:100%/);
+  assert.match(styles, /\.times \.time-label\{[^}]*margin-inline:8px/);
+  assert.match(styles, /\.time-control\{[^}]*overflow:hidden/);
 });
