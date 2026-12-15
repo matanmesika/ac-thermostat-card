@@ -1,0 +1,31 @@
+name: Publish v1.1.4
+
+on:
+  push:
+    branches:
+      - release/v1.1.4
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the tested release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > release-notes.md <<'EOF'
+          ## AC Thermostat Card v1.1.4
+          
+          - New schedules start with all days unselected.
+          - Saving without selected days creates a single run at the next start time in Home Assistant's timezone. Selecting days repeats the schedule weekly.
+          - Start and end times use 24-hour selectors.
+          - Schedule editing preserves existing tags and names.
+          
+          The scheduled end time turns the AC off. Scheduler integration is required for schedules.
+          
+          EOF
+          gh release create v1.1.4 --repo "$GH_REPO" --target "e9ecf615ae41a9a827ab7f96fb53ed08ef9af4cc" --title "AC Thermostat Card v1.1.4" --notes-file release-notes.md --latest
