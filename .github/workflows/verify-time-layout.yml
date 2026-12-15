@@ -1,0 +1,22 @@
+name: Verify time control layout
+on:
+  push:
+    branches: ['verify/time-control-layout-v1']
+permissions:
+  contents: read
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install WebKit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/layout" playwright@1.55.0
+          node "$RUNNER_TEMP/layout/node_modules/playwright/cli.js" install --with-deps webkit
+      - name: Check mobile layout
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/layout/node_modules/playwright
+        run: node tests/time-layout-check.cjs ac-thermostat-card
