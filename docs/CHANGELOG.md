@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.3 — 2026-12-15
+
+Helpers you picked in the card are never renamed; only the card's own helpers get the dash. The climate entity's hvac_modes are escaped in the mode buttons. See docs/releases/v1.1.3.md.
+
 ## v1.1.2 — 2026-12-09
 
 Pop-ups sit in the middle of the card and keep one size: Timer, Maintenance and the schedule editor fit their content, the list of schedules has a fixed size. The card draws once when the dashboard loads. No changes to options or entities. See docs/releases/v1.1.2.md.
