@@ -312,12 +312,30 @@ test('your phone is found also when your tracker comes from another integration'
   assert.equal(get('myPhone')({ user: { id: 'u9' }, states: s2, entities: e2, devices: { p1: { name: 'iPhone' }, p2: { name: 'Pixel' } } }), undefined, 'nothing fits: no guess');
 });
 
-test('a helper picked in the card that the card named before also gets the dash', async () => {
+test('a helper picked in the card that is not at the card\'s own entity id is never renamed', async () => {
   getCfg = undefined;
   const states = { 'climate.ac': { state: 'off', attributes: {} }, 'counter.my_runs': { state: '7', attributes: { friendly_name: 'Den AC Filter Runs' } }, 'input_number.my_hours': { state: '2', attributes: { friendly_name: 'Hours I count' } } };
   const h = fakeHass(states);
   await get('ensureMaintenance')(h, 'climate.ac', 'Den AC', { starts: 'counter.my_runs', work_hours: 'input_number.my_hours' });
   const renamed = h.ws.filter((m) => m.type === 'config/entity_registry/update' && m.entity_id === 'counter.my_runs').map((m) => m.name);
-  assert.deepEqual(renamed, ['Den AC - Filter Runs']);
+  assert.deepEqual(renamed, [], 'a picked helper keeps the name it has');
   assert.ok(!h.ws.some((m) => m.type === 'config/entity_registry/update' && m.entity_id === 'input_number.my_hours'), 'your own name is kept');
+});
+
+test('a helper you picked keeps its name, even when it ends like a card helper', async () => {
+  getCfg = undefined;
+  const states = { 'climate.ac': { state: 'off', attributes: {} }, 'counter.bedroom_runs': { state: '3', attributes: { friendly_name: 'Bedroom AC Filter Runs' } }, 'counter.ac_filter_runs': { state: '5', attributes: { friendly_name: 'AC Filter Runs' } } };
+  const h = fakeHass(states, {});
+  await get('ensureMaintenance')(h, 'climate.ac', 'AC', { starts: 'counter.bedroom_runs' });
+  const renamed = h.ws.filter((m) => m.type === 'config/entity_registry/update' && m.name && !m.new_entity_id).map((m) => m.entity_id);
+  assert.ok(!renamed.includes('counter.bedroom_runs'));
+  const h2 = fakeHass(states, {});
+  await get('ensureMaintenance')(h2, 'climate.ac', 'AC', { starts: 'counter.ac_filter_runs' });
+  assert.ok(h2.ws.some((m) => m.type === 'config/entity_registry/update' && m.entity_id === 'counter.ac_filter_runs' && m.name === 'AC - Filter Runs'));
+});
+
+test('hvac mode values are escaped in the card HTML', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../dist/ac-thermostat-card.js'), 'utf8');
+  assert.ok(!/data-value="\$\{m\}" style="--m:/.test(src));
+  assert.equal(get('esc')('x" onmouseover="y'), 'x&quot; onmouseover=&quot;y');
 });
