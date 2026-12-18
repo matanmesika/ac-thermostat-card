@@ -379,7 +379,7 @@ test('editing preserves single and recurring schedule metadata', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(repeat.weekdays)), ['sun', 'mon']);
 });
 
-test('new form uses 24-hour hour and minute lists and starts with no selected days', () => {
+test('schedule times use a 24-hour wheel and new forms start with no selected days', () => {
   const card = new (elements.get('ac-thermostat-card'))();
   card._config = { entity: 'climate.ac', language: 'en' };
   card._hass = { states: {} };
@@ -388,23 +388,35 @@ test('new form uses 24-hour hour and minute lists and starts with no selected da
   const el = new (get('HTMLElement'))(); el.dataset = { action: 'add' };
   card._click({ composedPath: () => [el] });
   assert.equal(card._draft.days.length, 0);
-  const html = card._draftForm();
-  assert.equal((html.match(/class="time-control time-24"/g) || []).length, 2);
+  let html = card._draftForm();
+  assert.equal((html.match(/class="time-control time-field"/g) || []).length, 2);
   assert.equal((html.match(/data-action="day"[^>]*aria-pressed="false"/g) || []).length, 7);
-  assert.doesNotMatch(html, /type="time"/);
-  assert.doesNotMatch(html, /AM|PM/);
-  const hourList = html.split('data-part="hour"')[1].split('</select>')[0];
-  assert.equal((hourList.match(/<option/g) || []).length, 24);
-  assert.match(hourList, /value="23"/);
-  const minuteList = html.split('data-part="minute"')[1].split('</select>')[0];
-  assert.equal((minuteList.match(/<option/g) || []).length, 60);
-  card._draft.start = '07:00';
-  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'hour' }, value: '18' }] });
-  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'minute' }, value: '05' }] });
-  assert.equal(card._draft.start, '18:05');
-  card._change({ composedPath: () => [{ dataset: { field: 'unrelated', part: 'hour' }, value: '09' }] });
-  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'hour' }, value: '9' }] });
-  assert.equal(card._draft.start, '18:05');
+  assert.doesNotMatch(html, /type="time"|AM|PM|<select|time-wheel/);
+  card._draft.start = '18:05';
+  const tap = (action, value) => { const b = new (get('HTMLElement'))(); b.dataset = { action, value }; card._click({ composedPath: () => [b] }); };
+  tap('time', 'start');
+  assert.equal(card._draft.wheel, 'start');
+  html = card._draftForm();
+  assert.match(html, /data-value="start" aria-expanded="true"/);
+  const hours = html.split('data-part="hour"')[1].split('data-part="minute"')[0];
+  const minutes = html.split('data-part="minute"')[1];
+  assert.equal((hours.match(/class="wheel-item/g) || []).length, 24);
+  assert.equal((minutes.match(/class="wheel-item/g) || []).length, 60);
+  assert.match(hours, /class="wheel-item on"[^>]*data-wheel-value="18"/);
+  assert.match(minutes, /class="wheel-item on"[^>]*data-wheel-value="05"/);
+  assert.match(html, />Done</);
+  tap('wheel-done');
+  assert.equal(card._draft.wheel, undefined);
+  assert.doesNotMatch(card._draftForm(), /time-wheel/);
+});
+
+test('the wheel reads the value under the band and keeps the other part', () => {
+  const items = Array.from({ length: 60 }, (_, i) => ({ dataset: { wheelValue: String(i).padStart(2, '0') }, classList: { on: false, toggle(_, v) { this.on = v; } }, setAttribute() {} }));
+  const col = { scrollTop: 45 * 36 - 12, querySelectorAll: () => items };
+  assert.equal(get('wheelValue')(col), '45');
+  assert.equal(items[45].classList.on, true);
+  assert.equal(get('setTimePart')('23:00', 'minute', '45'), '23:45');
+  assert.equal(get('setTimePart')('23:00', 'hour', '07'), '07:00');
 });
 
 test('saving without days posts a single schedule and invalid times are rejected', async () => {
