@@ -379,7 +379,7 @@ test('editing preserves single and recurring schedule metadata', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(repeat.weekdays)), ['sun', 'mon']);
 });
 
-test('new form uses native time inputs and starts with no selected days', () => {
+test('new form uses 24-hour hour and minute lists and starts with no selected days', () => {
   const card = new (elements.get('ac-thermostat-card'))();
   card._config = { entity: 'climate.ac', language: 'en' };
   card._hass = { states: {} };
@@ -389,13 +389,21 @@ test('new form uses native time inputs and starts with no selected days', () => 
   card._click({ composedPath: () => [el] });
   assert.equal(card._draft.days.length, 0);
   const html = card._draftForm();
-  assert.equal((html.match(/class="time-control"/g) || []).length, 2);
+  assert.equal((html.match(/class="time-control time-24"/g) || []).length, 2);
   assert.equal((html.match(/data-action="day"[^>]*aria-pressed="false"/g) || []).length, 7);
-  assert.equal((html.match(/type="time" lang="en-GB" dir="ltr" step="60" required/g) || []).length, 2);
-  assert.doesNotMatch(html, /<select/);
-  card._change({ composedPath: () => [{ dataset: { field: 'start' }, value: '18:05' }] });
+  assert.doesNotMatch(html, /type="time"/);
+  assert.doesNotMatch(html, /AM|PM/);
+  const hourList = html.split('data-part="hour"')[1].split('</select>')[0];
+  assert.equal((hourList.match(/<option/g) || []).length, 24);
+  assert.match(hourList, /value="23"/);
+  const minuteList = html.split('data-part="minute"')[1].split('</select>')[0];
+  assert.equal((minuteList.match(/<option/g) || []).length, 60);
+  card._draft.start = '07:00';
+  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'hour' }, value: '18' }] });
+  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'minute' }, value: '05' }] });
   assert.equal(card._draft.start, '18:05');
-  card._change({ composedPath: () => [{ dataset: { field: 'unrelated' }, value: '09:00' }] });
+  card._change({ composedPath: () => [{ dataset: { field: 'unrelated', part: 'hour' }, value: '09' }] });
+  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'hour' }, value: '9' }] });
   assert.equal(card._draft.start, '18:05');
 });
 
