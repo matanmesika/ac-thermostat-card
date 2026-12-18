@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.12 — 2026-12-18
+
+The schedule time wheel opens as a small dropdown under the tapped field (hours and min on one row, 24-hour only) instead of pushing the form down. Tap outside to close it.
+
 ## v1.1.11 — 2026-12-18
 
 Schedule times keep the HH:MM field and open an iPhone-style 24-hour wheel (hours 00–23, minutes 00–59) when tapped, replacing the two lists from v1.1.10.
