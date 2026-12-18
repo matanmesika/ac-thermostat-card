@@ -398,14 +398,18 @@ test('schedule times use a 24-hour wheel and new forms start with no selected da
   assert.equal(card._draft.wheel, 'start');
   html = card._draftForm();
   assert.match(html, /data-value="start" aria-expanded="true"/);
+  // The wheel is a small dropdown inside the Start field, with hours/min units, no Done button.
+  assert.match(html, /data-value="start"[^]*?<\/button><div class="wheel-pop wheel-start"/);
+  assert.match(html, /<span class="wheel-unit">hours<\/span>[^]*<span class="wheel-unit">min<\/span>/);
+  assert.doesNotMatch(html, /wheel-backdrop|wheel-done/);
   const hours = html.split('data-part="hour"')[1].split('data-part="minute"')[0];
   const minutes = html.split('data-part="minute"')[1];
   assert.equal((hours.match(/class="wheel-item/g) || []).length, 24);
   assert.equal((minutes.match(/class="wheel-item/g) || []).length, 60);
   assert.match(hours, /class="wheel-item on"[^>]*data-wheel-value="18"/);
   assert.match(minutes, /class="wheel-item on"[^>]*data-wheel-value="05"/);
-  assert.match(html, />Done</);
-  tap('wheel-done');
+  // A tap outside the dropdown only closes it.
+  card._click({ composedPath: () => [] });
   assert.equal(card._draft.wheel, undefined);
   assert.doesNotMatch(card._draftForm(), /time-wheel/);
 });
