@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.9 — 2026-12-18
+
+Restore the native schedule time picker (as in v1.1.5–v1.1.7) and remove the custom 24-hour clock added in v1.1.8.
+
 ## v1.1.7 — 2026-12-15
 
 Inset and clip the native time controls to prevent overlap on narrow screens. Add mobile WebKit layout verification.
