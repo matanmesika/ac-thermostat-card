@@ -33,7 +33,7 @@ const card = process.argv[2];
         root.innerHTML = '<style>' + window.__layoutStyles + '</style><div class="sheet"><div class="sheet-body">' + form + '</div></div>';
         const controls = [...root.querySelectorAll('.time-control')];
         const rects = controls.map(e => e.getBoundingClientRect());
-        const inputs = [...root.querySelectorAll('.times .time-control')].map(c => [...c.querySelectorAll('select')].map(x => x.value).join(':'));
+        const inputs = [...root.querySelectorAll('.times .time-control')].map(c => c.textContent.trim());
         return {
           count: controls.length,
           gap: rects[1].left - rects[0].right,
