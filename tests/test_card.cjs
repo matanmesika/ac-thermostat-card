@@ -379,7 +379,7 @@ test('editing preserves single and recurring schedule metadata', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(repeat.weekdays)), ['sun', 'mon']);
 });
 
-test('new form uses native time inputs and starts with no selected days', () => {
+test('new form uses a 24-hour clock and starts with no selected days', () => {
   const card = new (elements.get('ac-thermostat-card'))();
   card._config = { entity: 'climate.ac', language: 'en' };
   card._hass = { states: {} };
@@ -389,11 +389,18 @@ test('new form uses native time inputs and starts with no selected days', () => 
   card._click({ composedPath: () => [el] });
   assert.equal(card._draft.days.length, 0);
   const html = card._draftForm();
-  assert.equal((html.match(/class="time-control"/g) || []).length, 2);
+  assert.equal((html.match(/class="time-control clock-open"/g) || []).length, 2);
   assert.equal((html.match(/data-action="day"[^>]*aria-pressed="false"/g) || []).length, 7);
-  assert.equal((html.match(/type="time" lang="en-GB" dir="ltr" step="60" required/g) || []).length, 2);
+  assert.doesNotMatch(html, /type="time"/);
+  assert.equal((html.match(/data-action="clock-open"/g) || []).length, 2);
   assert.doesNotMatch(html, /<select/);
-  card._change({ composedPath: () => [{ dataset: { field: 'start' }, value: '18:05' }] });
+  const act = (action,value) => { const btn = new (get('HTMLElement'))(); btn.dataset={action,value}; card._click({composedPath:()=>[btn]}); };
+  act('clock-open','start');
+  assert.equal((card._draftForm().match(/class="clock-dot"/g)||[]).length,24);
+  act('clock-pick','18');
+  assert.equal((card._draftForm().match(/<option /g)||[]).length,60);
+  card._change({ composedPath: () => [{ dataset: { field: 'start', part: 'minute' }, value: '05' }] });
+  act('clock-done');
   assert.equal(card._draft.start, '18:05');
   card._change({ composedPath: () => [{ dataset: { field: 'unrelated' }, value: '09:00' }] });
   assert.equal(card._draft.start, '18:05');
@@ -426,4 +433,18 @@ test('schedule time labels and columns stay separate in both languages', () => {
   assert.match(styles, /\.times \.time-label\{[^}]*min-width:0/);
   assert.match(styles, /\.times \.time-label\{[^}]*margin-inline:8px/);
   assert.match(styles, /\.time-control\{[^}]*overflow:hidden/);
+});
+
+test('24-hour clock boundaries and exact minute choices', () => {
+ const action=get('scheduleClockAction'), panel=get('scheduleClockPanel');
+ const d={start:'23:59',stop:'00:00'};
+ assert.equal(action(d,'clock-open','start'),true);
+ assert.match(panel(d,{hour:'Hour',minute:'Minute',done:'Done'}), /data-value="0"/);
+ assert.equal(action(d,'clock-pick','24'),false);
+ assert.equal(action(d,'clock-pick','0'),true);
+ assert.equal(d.start,'00:59');
+ assert.equal(action(d,'clock-pick','60'),false);
+ assert.equal(action(d,'clock-pick','0'),true);
+ assert.equal(d.start,'00:00');
+ assert.equal(d.stop,'00:00');
 });
