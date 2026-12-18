@@ -36,7 +36,7 @@ function paintShadow(root, html) {
   children(root, tpl.content);
 }
 
-const ACC_VERSION = "1.1.11";
+const ACC_VERSION = "1.1.12";
 // Brand logos shipped with the card, chosen by the device's manufacturer (logo: none hides it, logo: <url> overrides).
 const BRAND_LOGOS = {
   tadiran: "data:image/webp;base64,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",
@@ -83,7 +83,7 @@ const STRINGS = {
     compressor: "Compressor", running: "Running", idle: "Idle", fault: "Fault", ok: "OK", code: "Code",
     filter: "Filter", starts: "Starts", work_hours: "Work hours", last_clean: "Last cleaned", days_ago: "{n} days ago", today: "Today", yesterday: "Yesterday",
     filter_pct: "Filter {p}%", filter_ok: "Filter is fine", filter_soon: "Clean the filter soon", filter_due: "Filter needs cleaning",
-    cleaned: "Filter cleaned", confirm_clean: "Tap again to confirm", done: "Saved", wheel_done: "Done",
+    cleaned: "Filter cleaned", confirm_clean: "Tap again to confirm", done: "Saved", wheel_done: "Done", unit_hours: "hours", unit_min: "min",
     unit: "Unit", return_air: "Return air", coil: "Coil", outdoor: "Outdoor", indoor_fan: "Indoor fan", outdoor_fan: "Outdoor fan", valve: "Valve", valve_heat: "Heating", valve_cool: "Cooling", valve_closed: "Closed", not_measured: "N/A", no_reading: "No reading from the unit",
     no_maint: "No maintenance entities set. Add them in the card editor.",
     schedules: "Schedules", add: "Add schedule", edit: "Edit", delete: "Delete", save: "Save", cancel: "Cancel", enabled: "On", disabled: "Off",
@@ -110,7 +110,7 @@ const STRINGS = {
     compressor: "מדחס", running: "פועל", idle: "במנוחה", fault: "תקלה", ok: "תקין", code: "קוד",
     filter: "פילטר", starts: "הפעלות", work_hours: "שעות עבודה", last_clean: "ניקוי אחרון", days_ago: "לפני {n} ימים", today: "היום", yesterday: "אתמול",
     filter_pct: "פילטר {p}%", filter_ok: "הפילטר תקין", filter_soon: "מומלץ לנקות בקרוב", filter_due: "נדרש ניקוי פילטר",
-    cleaned: "ניקיתי את הפילטר", confirm_clean: "הקש שוב לאישור", done: "נשמר", wheel_done: "סיום",
+    cleaned: "ניקיתי את הפילטר", confirm_clean: "הקש שוב לאישור", done: "נשמר", wheel_done: "אישור", unit_hours: "שעות", unit_min: "דק׳",
     unit: "מצב היחידה", return_air: "אוויר חוזר", coil: "סליל", outdoor: "חוץ", indoor_fan: "מאוורר פנימי", outdoor_fan: "מאוורר חיצוני", valve: "שסתום", valve_heat: "חימום", valve_cool: "קירור", valve_closed: "סגור", not_measured: "לא נמדד", no_reading: "אין קריאה מהיחידה",
     no_maint: "לא הוגדרו ישויות תחזוקה. אפשר להוסיף אותן בעורך הכרטיס.",
     schedules: "תזמונים", add: "הוספת תזמון", edit: "עריכה", delete: "מחיקה", save: "שמירה", cancel: "ביטול", enabled: "פעיל", disabled: "כבוי",
@@ -147,9 +147,11 @@ const setTimePart = (current, part, value) => {
   return part === 'hour' ? `${value}:${pad(m)}` : `${pad(h)}:${value}`;
 };
 const wheelColumn = (part, count, selected) => `<div class="wheel-col" data-part="${part}" role="listbox" aria-label="${part === 'hour' ? 'Hour' : 'Minute'}"><div class="wheel-pad"></div>${Array.from({ length: count }, (_, i) => `<div class="wheel-item${i === selected ? ' on' : ''}" role="option" aria-selected="${i === selected}" data-action="wheel-pick" data-wheel-value="${pad(i)}">${pad(i)}</div>`).join('')}<div class="wheel-pad"></div></div>`;
-const timeWheel = (field, value, doneLabel) => {
+// The wheel opens as a small dropdown right under the tapped field (like a native picker),
+// over the form rather than pushing it down. Tapping outside it closes it.
+const timeWheel = (field, value, units = ['hours', 'min']) => {
   const [h, m] = hhmm(value);
-  return `<div class="time-wheel" dir="ltr" data-wheel="${field}"><div class="wheel-band"></div>${wheelColumn('hour', 24, h)}<div class="wheel-colon">:</div>${wheelColumn('minute', 60, m)}</div><div class="wheel-actions"><button type="button" class="wheel-done" data-action="wheel-done" data-wheel-done>${doneLabel}</button></div>`;
+  return `<div class="wheel-pop wheel-${field}" role="dialog" aria-label="${field === 'start' ? 'Start' : 'End'}"><div class="time-wheel" dir="ltr" data-wheel="${field}"><div class="wheel-band"></div>${wheelColumn('hour', 24, h)}<span class="wheel-unit">${units[0]}</span>${wheelColumn('minute', 60, m)}<span class="wheel-unit">${units[1]}</span></div></div>`;
 };
 // Puts each column on its selected value (after the form is drawn).
 const syncWheel = (root) => {
@@ -590,16 +592,21 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 .time-field{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:40px;padding:6px 8px;color:var(--primary-text-color);font:inherit;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .time-field.active{border-color:var(--primary-color);box-shadow:0 0 0 1px var(--primary-color) inset}
 .time-field .time-icon{--mdc-icon-size:16px;color:var(--secondary-text-color)}
-.time-wheel{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;height:180px;max-width:240px;width:100%;margin:4px auto 0;border-radius:14px;background:color-mix(in srgb,var(--primary-text-color,#000) 6%,transparent);overflow:hidden}
-.wheel-band{position:absolute;left:10px;right:10px;top:72px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--primary-color) 18%,transparent);pointer-events:none}
-.wheel-col{position:relative;height:180px;width:64px;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.times .time-label{position:relative}
+.wheel-pop{position:absolute;top:calc(100% + 6px);z-index:30;width:230px;max-width:calc(100vw - 40px);padding:6px;border:1px solid var(--divider-color,rgba(127,127,127,.3));border-radius:18px;background:color-mix(in srgb,var(--primary-background-color,#111) 94%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 14px 40px rgba(0,0,0,.45);animation:wheel-pop .14s ease-out}
+.wheel-pop.wheel-start{inset-inline-start:0}
+.wheel-pop.wheel-stop{inset-inline-end:0}
+@keyframes wheel-pop{from{opacity:0;transform:translateY(-4px)}}
+.time-wheel{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;height:180px;margin:0;border-radius:14px;overflow:hidden}
+.wheel-band{position:absolute;left:4px;right:4px;top:72px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--primary-text-color) 12%,transparent);pointer-events:none}
+.wheel-col{position:relative;height:180px;width:44px;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
 .wheel-col::-webkit-scrollbar{display:none}
 .wheel-pad{height:72px}
 .wheel-item{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;color:var(--primary-text-color);font-size:18px;font-variant-numeric:tabular-nums;opacity:.45;cursor:pointer;user-select:none}
 .wheel-item.on{opacity:1;font-weight:700}
-.wheel-colon{position:relative;z-index:2;color:var(--primary-text-color);font-size:18px;font-weight:700}
-.wheel-actions{display:flex;justify-content:center;margin-top:8px}
-.wheel-done{padding:6px 22px;border:1px solid var(--divider-color,#ccc);border-radius:12px;background:transparent;color:var(--primary-text-color);font:inherit;font-weight:600;cursor:pointer}
+.wheel-unit{position:relative;z-index:2;min-width:34px;color:var(--primary-text-color);font-size:14px;font-weight:600}
+.wheel-actions{display:flex;justify-content:center;margin-top:12px}
+.wheel-done{min-width:120px;padding:8px 22px;border:1px solid var(--divider-color,#ccc);border-radius:12px;background:transparent;color:var(--primary-text-color);font:inherit;font-weight:600;cursor:pointer}
 .stepper{direction:ltr;display:flex;align-items:center;justify-content:space-between;padding:4px;border-radius:999px;background:var(--card-background-color,#fff)}
 .stepper b{font-size:18px;font-variant-numeric:tabular-nums}
 .stepper button{width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
@@ -919,7 +926,14 @@ class AcThermostatCard extends HTMLElement {
 
   // ---------- interaction ----------
   _click(event) {
-    const el = event.composedPath().find((n) => n instanceof HTMLElement && n.dataset?.action);
+    const path = event.composedPath();
+    // A tap outside the open time dropdown only closes it, like a native picker.
+    if (this._draft?.wheel && !path.some((n) => n.classList?.contains("wheel-pop") || n.dataset?.action === "time")) {
+      this._draft.wheel = undefined;
+      this._render();
+      return;
+    }
+    const el = path.find((n) => n instanceof HTMLElement && n.dataset?.action);
     if (!el || el.disabled) return;
     const a = el.dataset.action, v = el.dataset.value;
     const e = this._entity;
@@ -1240,11 +1254,11 @@ class AcThermostatCard extends HTMLElement {
   _draftForm() {
     const d = this._draft, names = this._t("weekdays_short");
     const days = WEEKDAYS.map((w, i) => `<button data-action="day" data-value="${w}" aria-pressed="${d.days.includes(w)}">${esc(names[i])}</button>`).join("");
-    const picker = (field, label) => `<div class="time-label"><span>${esc(label)}</span><button type="button" class="time-control time-field${d.wheel === field ? " active" : ""}" dir="ltr" data-action="time" data-value="${field}" aria-expanded="${d.wheel === field}"><span class="time-text">${esc(d[field])}</span><ha-icon class="time-icon" icon="mdi:clock-outline"></ha-icon></button></div>`;
+    const picker = (field, label) => `<div class="time-label"><span>${esc(label)}</span><button type="button" class="time-control time-field${d.wheel === field ? " active" : ""}" dir="ltr" data-action="time" data-value="${field}" aria-expanded="${d.wheel === field}"><span class="time-text">${esc(d[field])}</span><ha-icon class="time-icon" icon="mdi:clock-outline"></ha-icon></button>${d.wheel === field ? timeWheel(field, d[field], [this._t("unit_hours"), this._t("unit_min")]) : ""}</div>`;
     return `<div class="form">
       <div class="days" role="group" aria-label="${esc(this._t("days"))}">${days}</div>
       <div class="note">${esc(this._t("once_hint"))}</div>
-      <div class="times">${picker("start", this._t("time_start"))}${picker("stop", this._t("time_end"))}</div>${d.wheel ? timeWheel(d.wheel, d[d.wheel], esc(this._t("wheel_done"))) : ""}
+      <div class="times">${picker("start", this._t("time_start"))}${picker("stop", this._t("time_end"))}</div>
       ${this._settingsHtml(d, "d")}
       ${this._message ? `<div class="msg">${esc(this._message)}</div>` : ""}
       <div class="row"><button class="action-btn ghost" data-action="cancel">${this._t("cancel")}</button><button class="action-btn" data-action="save">${this._t("save")}</button></div>
