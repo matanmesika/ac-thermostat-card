@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.10 — 2026-12-18
+
+Schedule times use an hour list (00–23) and a minute list (00–59) in the same field, so they are 24-hour on every device with no AM/PM.
+
 ## v1.1.9 — 2026-12-18
 
 Restore the native schedule time picker (as in v1.1.5–v1.1.7) and remove the custom 24-hour clock added in v1.1.8.
