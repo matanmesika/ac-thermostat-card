@@ -33,13 +33,13 @@ const card = process.argv[2];
         root.innerHTML = '<style>' + window.__layoutStyles + '</style><div class="sheet"><div class="sheet-body">' + form + '</div></div>';
         const controls = [...root.querySelectorAll('.time-control')];
         const rects = controls.map(e => e.getBoundingClientRect());
-        const inputs = [...root.querySelectorAll('.times .clock-open')];
+        const inputs = [...root.querySelectorAll('.times input')];
         return {
           count: controls.length,
           gap: rects[1].left - rects[0].right,
           widths: rects.map(r => r.width),
           clipped: controls.every(e => getComputedStyle(e).overflow === 'hidden'),
-          inputs: inputs.map(e => [e.type, e.textContent.trim()]),
+          inputs: inputs.map(e => [e.type, e.value]),
           inside: rects.every(r => r.left >= 0 && r.right <= innerWidth + 1)
         };
       }, card);
@@ -48,7 +48,7 @@ const card = process.argv[2];
       assert.ok(result.widths.every(w => w > 60), JSON.stringify(result));
       assert.ok(Math.abs(result.widths[0] - result.widths[1]) <= 1, JSON.stringify(result));
       assert.ok(result.clipped && result.inside, JSON.stringify(result));
-      assert.deepEqual(result.inputs, [['button', '07:00'], ['button', '09:00']]);
+      assert.deepEqual(result.inputs, [['time', '07:00'], ['time', '09:00']]);
       console.log(card, width, JSON.stringify(result));
       await context.close();
     }
