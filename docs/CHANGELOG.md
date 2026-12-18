@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.11 — 2026-12-18
+
+Schedule times keep the HH:MM field and open an iPhone-style 24-hour wheel (hours 00–23, minutes 00–59) when tapped, replacing the two lists from v1.1.10.
+
 ## v1.1.10 — 2026-12-18
 
 Schedule times use an hour list (00–23) and a minute list (00–59) in the same field, so they are 24-hour on every device with no AM/PM.
