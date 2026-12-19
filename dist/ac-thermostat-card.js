@@ -157,6 +157,20 @@ const timeWheel = (field, value, units = ['hours', 'min'], format = '24h', done 
 };
 // Puts each column on its selected value (after the form is drawn).
 const syncWheel = (root) => {
+  // Anchor the picker to the active field inside the scrolling schedule content.
+  // Clamp horizontally on small cards, rather than overflowing either side.
+  const pop = root?.querySelector?.('.wheel-pop');
+  const anchor = root?.querySelector?.('.time-field[aria-expanded="true"]');
+  if (pop?.parentElement && anchor) {
+    const container = pop.offsetParent;
+    if (container) {
+      const parent = container.getBoundingClientRect(), field = anchor.getBoundingClientRect();
+      const width = pop.offsetWidth;
+      const center = field.left + field.width / 2 - parent.left - container.clientLeft + container.scrollLeft;
+      pop.style.left = Math.max(0, Math.min(center - width / 2, container.clientWidth - width)) + 'px';
+      pop.style.top = (field.bottom - parent.top - container.clientTop + container.scrollTop) + 'px';
+    }
+  }
   root?.querySelectorAll?.('.wheel-col').forEach((col) => {
     const items = [...col.querySelectorAll('.wheel-item')];
     const on = items.findIndex((el) => el.classList.contains('on'));
@@ -581,7 +595,7 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 .icon-btn ha-icon{--mdc-icon-size:20px}
 .icon-btn:hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .icon-btn.confirm{color:var(--error-color,#db4437);background:color-mix(in srgb,var(--error-color,#db4437) 14%,transparent)}
-.form{display:grid;border-radius:18px;background:var(--secondary-background-color,#f4f4f4)}
+.form{position:relative;display:grid;border-radius:18px;background:var(--secondary-background-color,#f4f4f4)}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .days button{padding:8px 0;border-radius:10px;background:var(--card-background-color,#fff);font-size:.85rem}
 .days button[aria-pressed=true]{background:var(--pick-bg);color:var(--pick-fg);box-shadow:var(--pick-ring);font-weight:600}
@@ -595,10 +609,10 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 .time-field.active{border-color:var(--primary-color);box-shadow:0 0 0 1px var(--primary-color) inset}
 .time-field .time-icon{--mdc-icon-size:16px;color:var(--secondary-text-color)}
 .times .time-label{position:static}
-.wheel-pop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-sizing:border-box;z-index:30;width:230px;max-width:calc(100% - 18px);padding:6px;border:1px solid var(--divider-color,rgba(127,127,127,.3));border-radius:18px;background:color-mix(in srgb,var(--primary-background-color,#111) 94%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 14px 40px rgba(0,0,0,.45);animation:wheel-pop .14s ease-out}
-.sheet:has(.wheel-pop){min-height:min(265px,100%)}
+.wheel-pop{position:absolute;top:0;left:0;box-sizing:border-box;z-index:30;width:230px;max-width:100%;padding:6px;border:1px solid var(--divider-color,rgba(127,127,127,.3));border-radius:18px;background:color-mix(in srgb,var(--primary-background-color,#111) 94%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 14px 40px rgba(0,0,0,.45);animation:wheel-pop .14s ease-out}
+.sheet:has(.wheel-pop){min-height:min(420px,100%)}
 .wheel-pop.twelve-hour{width:290px}.wheel-pop .wheel-col[data-part="period"]{width:42px;font-size:16px}
-@keyframes wheel-pop{from{opacity:0;transform:translate(-50%,calc(-50% - 4px))}}
+@keyframes wheel-pop{from{opacity:0;}}
 .time-wheel{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;height:180px;margin:0;border-radius:14px;overflow:hidden}
 .wheel-band{position:absolute;left:4px;right:4px;top:72px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--primary-text-color) 12%,transparent);pointer-events:none}
 .wheel-col{position:relative;height:180px;width:44px;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
