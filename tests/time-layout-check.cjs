@@ -69,11 +69,14 @@ const card = process.argv[2];
               el._renderForm(container);
               form = container.innerHTML;
             }
-            root.innerHTML = '<style>' + window.__layoutStyles + '</style><div class="sheet" style="height:400px"><div class="sheet-body">' + form + '<div style="height:500px"></div></div></div>';
+            const scrollStyle = 'height:240px;max-height:240px;overflow-y:auto;display:block;flex:none';
+            root.innerHTML = '<style>' + window.__layoutStyles + '</style>' + (card.startsWith('ac-')
+              ? '<div class="sheet" style="height:400px"><div class="sheet-body" style="' + scrollStyle + '">' + form + '<div style="height:500px"></div></div></div>'
+              : '<div class="page active" data-page="schedule" style="' + scrollStyle + '">' + form + '<div style="height:500px"></div></div>');
             window.__layoutSync(root);
             const pop = root.querySelector('.wheel-pop');
             const button = root.querySelector('.time-field[aria-expanded="true"]');
-            const body = root.querySelector('.sheet-body');
+            const body = root.querySelector('.sheet-body, .page');
             const before = pop.getBoundingClientRect();
             const gap = before.top - button.getBoundingClientRect().bottom;
             const bounds = body.getBoundingClientRect();
