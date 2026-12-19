@@ -486,3 +486,21 @@ test('clock is flush below the active time button and follows its scroll contain
   sync(root);
   assert.equal(pop.style.left, '70px');
 });
+
+test('schedule editor reserves wheel height before the clock opens and after it closes', () => {
+  const card = new (elements.get('ac-thermostat-card'))();
+  card._sheet = 'schedule';
+  card._scheduleTab = () => '';
+  card._config = { entity: 'climate.ac' };
+  card._draft = { days: [], start: '07:00', stop: '09:00' };
+  for (const wheel of [undefined, 'start', 'stop', undefined]) {
+    card._draft.wheel = wheel;
+    assert.match(card._sheetHtml(), /data-kind="schedule-edit"/);
+  }
+  card._draft = null;
+  assert.match(card._sheetHtml(), /data-kind="list"/);
+  const styles = get('STYLES');
+  assert.match(styles, /\.sheet-layer\[data-kind=schedule-edit\]>\.sheet\{height:min\(490px,100%\);min-height:min\(490px,100%\)\}/);
+  assert.match(styles, /\.sheet-layer\[data-kind=schedule-edit\]\{top:50%;bottom:auto;height:max\(100%,min\(502px,calc\(100dvh - 96px\)\)\)/);
+  assert.doesNotMatch(styles, /\.sheet(?:-layer)?:has\(\.wheel-pop\)/);
+});
