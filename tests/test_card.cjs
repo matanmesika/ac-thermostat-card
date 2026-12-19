@@ -398,10 +398,10 @@ test('schedule times use a 24-hour wheel and new forms start with no selected da
   assert.equal(card._draft.wheel, 'start');
   html = card._draftForm();
   assert.match(html, /data-value="start" aria-expanded="true"/);
-  // The wheel is a small dropdown inside the Start field, with hours/min units, no Done button.
-  assert.match(html, /data-value="start"[^]*?<\/button><div class="wheel-pop wheel-start"/);
+  // The wheel is centered independently of either field and includes Done.
+  assert.match(html, /class="wheel-pop wheel-start"/);
   assert.match(html, /<span class="wheel-unit">hours<\/span>[^]*<span class="wheel-unit">min<\/span>/);
-  assert.doesNotMatch(html, /wheel-backdrop|wheel-done/);
+  assert.doesNotMatch(html, /wheel-backdrop/); assert.match(html, /class="wheel-done"/);
   const hours = html.split('data-part="hour"')[1].split('data-part="minute"')[0];
   const minutes = html.split('data-part="minute"')[1];
   assert.equal((hours.match(/class="wheel-item/g) || []).length, 24);
@@ -450,4 +450,21 @@ test('schedule time labels and columns stay separate in both languages', () => {
   assert.match(styles, /\.times \.time-label\{[^}]*min-width:0/);
   assert.match(styles, /\.times \.time-label\{[^}]*margin-inline:8px/);
   assert.match(styles, /\.time-control\{[^}]*overflow:hidden/);
+});
+
+
+test('12-hour display and wheel preserve canonical 24-hour schedule values', () => {
+  const format = get('formatScheduleTime'), part = get('setTimePart'), wheel = get('timeWheel');
+  assert.equal(format('00:05', '12h'), '12:05 AM');
+  assert.equal(format('12:05', '12h'), '12:05 PM');
+  assert.equal(format('23:59', '12h'), '11:59 PM');
+  assert.equal(format('18:05', '24h'), '18:05');
+  assert.equal(part('18:05', 'hour', '12', '12h'), '12:05');
+  assert.equal(part('18:05', 'period', 'AM', '12h'), '06:05');
+  assert.equal(part('00:05', 'period', 'PM', '12h'), '12:05');
+  assert.equal(part('12:05', 'minute', '42', '12h'), '12:42');
+  const html = wheel('start', '18:05', undefined, '12h');
+  assert.match(html, /data-part="period"/);
+  assert.match(html, /aria-selected="true"[^>]*data-wheel-value="PM"/);
+  assert.doesNotMatch(wheel('start', '18:05'), /data-part="period"/);
 });

@@ -133,25 +133,27 @@ const STRINGS = {
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const num = (v) => { const n = Number.parseFloat(v); return Number.isFinite(n) ? n : undefined; };
 const pad = (n) => String(n).padStart(2, "0");
-// Schedule times: the field shows HH:MM like the native picker, and tapping it opens an
-// iPhone-style wheel with an hour column (00-23) and a minute column (00-59). Always
-// 24-hour, whatever the device's clock format (a native time input shows AM/PM on
-// 12-hour devices).
+// Display format is independent of the canonical HH:mm schedule payload.
 const WHEEL_ITEM = 36;
 const hhmm = (value) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(String(value || ''));
   return m ? [Math.min(23, Number(m[1])), Math.min(59, Number(m[2]))] : [0, 0];
 };
-const setTimePart = (current, part, value) => {
-  const [h, m] = hhmm(current);
-  return part === 'hour' ? `${value}:${pad(m)}` : `${pad(h)}:${value}`;
-};
-const wheelColumn = (part, count, selected) => `<div class="wheel-col" data-part="${part}" role="listbox" aria-label="${part === 'hour' ? 'Hour' : 'Minute'}"><div class="wheel-pad"></div>${Array.from({ length: count }, (_, i) => `<div class="wheel-item${i === selected ? ' on' : ''}" role="option" aria-selected="${i === selected}" data-action="wheel-pick" data-wheel-value="${pad(i)}">${pad(i)}</div>`).join('')}<div class="wheel-pad"></div></div>`;
-// The wheel opens as a small dropdown right under the tapped field (like a native picker),
-// over the form rather than pushing it down. Tapping outside it closes it.
-const timeWheel = (field, value, units = ['hours', 'min']) => {
+const formatScheduleTime = (value, format) => {
+  if (format !== '12h' || !value) return String(value || '').slice(0, 5);
   const [h, m] = hhmm(value);
-  return `<div class="wheel-pop wheel-${field}" role="dialog" aria-label="${field === 'start' ? 'Start' : 'End'}"><div class="time-wheel" dir="ltr" data-wheel="${field}"><div class="wheel-band"></div>${wheelColumn('hour', 24, h)}<span class="wheel-unit">${units[0]}</span>${wheelColumn('minute', 60, m)}<span class="wheel-unit">${units[1]}</span></div></div>`;
+  return `${pad(h % 12 || 12)}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
+};
+const setTimePart = (current, part, value, format) => {
+  const [h, m] = hhmm(current);
+  if (part === 'period') return `${pad(h % 12 + (value === 'PM' ? 12 : 0))}:${pad(m)}`;
+  return part === 'hour' ? `${pad(format === '12h' ? Number(value) % 12 + (h >= 12 ? 12 : 0) : Number(value))}:${pad(m)}` : `${pad(h)}:${value}`;
+};
+const wheelColumn = (part, values, selected) => `<div class="wheel-col" data-part="${part}" role="listbox" aria-label="${part}" tabindex="0"><div class="wheel-pad"></div>${values.map((v, i) => `<div class="wheel-item${i === selected ? ' on' : ''}" role="option" aria-selected="${i === selected}" data-action="wheel-pick" data-wheel-value="${v}">${v}</div>`).join('')}<div class="wheel-pad"></div></div>`;
+const timeWheel = (field, value, units = ['hours', 'min'], format = '24h', done = 'Done') => {
+  const [h, m] = hhmm(value), twelve = format === '12h';
+  const hours = Array.from({ length: twelve ? 12 : 24 }, (_, i) => pad(i + (twelve ? 1 : 0)));
+  return `<div class="wheel-pop wheel-${field}${twelve ? ' twelve-hour' : ''}" role="dialog" aria-label="${field === 'start' ? 'Start' : 'End'}"><div class="time-wheel" dir="ltr" data-wheel="${field}"><div class="wheel-band"></div>${wheelColumn('hour', hours, twelve ? (h % 12 || 12) - 1 : h)}<span class="wheel-unit">${units[0]}</span>${wheelColumn('minute', Array.from({ length: 60 }, (_, i) => pad(i)), m)}<span class="wheel-unit">${units[1]}</span>${twelve ? wheelColumn('period', ['AM', 'PM'], h >= 12 ? 1 : 0) : ''}</div><div class="wheel-actions"><button type="button" class="wheel-done" data-wheel-done data-action="wheel-done">${done}</button></div></div>`;
 };
 // Puts each column on its selected value (after the form is drawn).
 const syncWheel = (root) => {
@@ -389,7 +391,7 @@ async function ensureMaintenance(hass, entity, label, chosen = {}, opts = {}) {
 }
 
 // Next run of a scheduler item, for display.
-function scheduleSummary(item, lang) {
+function scheduleSummary(item, lang, format) {
   const days = item.weekdays || [];
   const names = tr(lang, "weekdays_short");
   let dayText;
@@ -399,7 +401,7 @@ function scheduleSummary(item, lang) {
   else dayText = WEEKDAYS.filter((d) => days.includes(d)).map((d) => names[WEEKDAYS.indexOf(d)]).join(" ");
   const on = (item.timeslots || [])[0];
   const off = (item.timeslots || [])[1];
-  const time = (t) => String(t || "").slice(0, 5);
+  const time = (t) => formatScheduleTime(t, format);
   const range = on ? `${time(on.start)}${off ? "–" + time(off.start) : on.stop ? "–" + time(on.stop) : ""}` : "";
   const act = (on?.actions || []);
   const modeAct = act.find((a) => /set_hvac_mode$/.test(a.service));
@@ -592,11 +594,11 @@ h3 small{font-weight:400;font-size:12px;color:var(--secondary-text-color)}
 .time-field{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:40px;padding:6px 8px;color:var(--primary-text-color);font:inherit;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .time-field.active{border-color:var(--primary-color);box-shadow:0 0 0 1px var(--primary-color) inset}
 .time-field .time-icon{--mdc-icon-size:16px;color:var(--secondary-text-color)}
-.times .time-label{position:relative}
-.wheel-pop{position:absolute;top:calc(100% + 6px);z-index:30;width:230px;max-width:calc(100vw - 40px);padding:6px;border:1px solid var(--divider-color,rgba(127,127,127,.3));border-radius:18px;background:color-mix(in srgb,var(--primary-background-color,#111) 94%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 14px 40px rgba(0,0,0,.45);animation:wheel-pop .14s ease-out}
-.wheel-pop.wheel-start{inset-inline-start:0}
-.wheel-pop.wheel-stop{inset-inline-end:0}
-@keyframes wheel-pop{from{opacity:0;transform:translateY(-4px)}}
+.times .time-label{position:static}
+.wheel-pop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-sizing:border-box;z-index:30;width:230px;max-width:calc(100% - 18px);padding:6px;border:1px solid var(--divider-color,rgba(127,127,127,.3));border-radius:18px;background:color-mix(in srgb,var(--primary-background-color,#111) 94%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 14px 40px rgba(0,0,0,.45);animation:wheel-pop .14s ease-out}
+.sheet:has(.wheel-pop){min-height:min(265px,100%)}
+.wheel-pop.twelve-hour{width:290px}.wheel-pop .wheel-col[data-part="period"]{width:42px;font-size:16px}
+@keyframes wheel-pop{from{opacity:0;transform:translate(-50%,calc(-50% - 4px))}}
 .time-wheel{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;height:180px;margin:0;border-radius:14px;overflow:hidden}
 .wheel-band{position:absolute;left:4px;right:4px;top:72px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--primary-text-color) 12%,transparent);pointer-events:none}
 .wheel-col{position:relative;height:180px;width:44px;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
@@ -929,6 +931,7 @@ class AcThermostatCard extends HTMLElement {
     const path = event.composedPath();
     // A tap outside the open time dropdown only closes it, like a native picker.
     if (this._draft?.wheel && !path.some((n) => n.classList?.contains("wheel-pop") || n.dataset?.action === "time")) {
+      this._commitWheel();
       this._draft.wheel = undefined;
       this._render();
       return;
@@ -941,16 +944,19 @@ class AcThermostatCard extends HTMLElement {
     switch (a) {
       case "time":
         if (!this._draft) return;
+        this._commitWheel();
         this._draft.wheel = this._draft.wheel === v ? undefined : v;
         break;
       case "wheel-done":
         if (!this._draft) return;
+        this._commitWheel();
         this._draft.wheel = undefined;
         break;
       case "wheel-pick": {
         const col = el.closest(".wheel-col");
         const index = [...col.querySelectorAll(".wheel-item")].indexOf(el);
-        if (col.scrollTo) col.scrollTo({ top: index * WHEEL_ITEM, behavior: "smooth" }); else col.scrollTop = index * WHEEL_ITEM;
+        col.scrollTop = index * WHEEL_ITEM;
+        this._commitWheel();
         return;
       }
       case "tab": case "sheet":
@@ -1012,6 +1018,16 @@ class AcThermostatCard extends HTMLElement {
   }
   // The wheel commits the value under the band when a column stops scrolling. The card
   // does not redraw while a column is moving, so the scroll is never cut short.
+  _commitWheel() {
+    const field = this._draft?.wheel;
+    if (!field) return;
+    this.shadowRoot.querySelectorAll?.('.wheel-col').forEach(col => {
+      const v = wheelValue(col);
+      if (v != null) this._draft[field] = setTimePart(this._draft[field], col.dataset.part, v, this._config.time_format);
+    });
+    for (const timer of this._wheelTimers?.values() || []) clearTimeout(timer);
+    this._wheelTimers?.clear(); this._wheelBusy = false;
+  }
   _wheelScroll(event) {
     const col = event.composedPath?.()[0] || event.target;
     if (!col?.classList?.contains("wheel-col") || !this._draft) return;
@@ -1023,10 +1039,10 @@ class AcThermostatCard extends HTMLElement {
       this._wheelTimers.delete(col);
       this._wheelBusy = this._wheelTimers.size > 0;
       const field = this._draft?.wheel, value = wheelValue(col);
-      if (["start", "stop"].includes(field) && /^\d{2}$/.test(value || "")) {
-        this._draft[field] = setTimePart(this._draft[field], col.dataset.part, value);
+      if (["start", "stop"].includes(field) && /^(?:\d{2}|AM|PM)$/.test(value || "")) {
+        this._draft[field] = setTimePart(this._draft[field], col.dataset.part, value, this._config.time_format);
         const text = this.shadowRoot.querySelector(`[data-action="time"][data-value="${field}"] .time-text`);
-        if (text) text.textContent = this._draft[field];
+        if (text) text.textContent = formatScheduleTime(this._draft[field], this._config.time_format);
       }
       if (!this._wheelBusy && this._deferred) { this._deferred = false; this._render(); }
     }, 90));
@@ -1173,7 +1189,7 @@ class AcThermostatCard extends HTMLElement {
     if (!this._schedules) return `<div class="note">…</div>`;
     const list = this._schedules.filter((x) => !isTimer(x));
     const rows = list.map((item) => {
-      const s = scheduleSummary(item, this._lang);
+      const s = scheduleSummary(item, this._lang, this._config.time_format);
       const color = MODE_COLOR[s.mode] || "var(--primary-color)";
       const what = [s.mode ? this._modeLabel(s.mode) : "", s.temp !== undefined ? s.temp + "°" : ""].filter(Boolean).join(" · ");
       const confirm = this._confirm === "delete:" + item.schedule_id;
@@ -1201,7 +1217,7 @@ class AcThermostatCard extends HTMLElement {
     if (!this._schedules) return `<div class="note">…</div>`;
     const info = this._timerInfo();
     if (info) {
-      const t = info.at ? `${pad(info.at.getHours())}:${pad(info.at.getMinutes())}` : "—";
+      const t = info.at ? formatScheduleTime(`${pad(info.at.getHours())}:${pad(info.at.getMinutes())}`, this._config.time_format) : "—";
       const left = info.at ? Math.max(0, Math.round((info.at - Date.now()) / 60000)) : undefined;
       const leftText = left === undefined ? "" : this._t("timer_left", { m: left >= 60 ? `${Math.floor(left / 60)}:${pad(left % 60)}` : this._t("min_short", { n: left }) });
       return `<div class="form timer-on"><ha-icon icon="mdi:timer-sand"></ha-icon><b>${esc(this._t("timer_off_at", { t }))}</b><small>${esc(leftText)}</small>
@@ -1254,11 +1270,12 @@ class AcThermostatCard extends HTMLElement {
   _draftForm() {
     const d = this._draft, names = this._t("weekdays_short");
     const days = WEEKDAYS.map((w, i) => `<button data-action="day" data-value="${w}" aria-pressed="${d.days.includes(w)}">${esc(names[i])}</button>`).join("");
-    const picker = (field, label) => `<div class="time-label"><span>${esc(label)}</span><button type="button" class="time-control time-field${d.wheel === field ? " active" : ""}" dir="ltr" data-action="time" data-value="${field}" aria-expanded="${d.wheel === field}"><span class="time-text">${esc(d[field])}</span><ha-icon class="time-icon" icon="mdi:clock-outline"></ha-icon></button>${d.wheel === field ? timeWheel(field, d[field], [this._t("unit_hours"), this._t("unit_min")]) : ""}</div>`;
+    const picker = (field, label) => `<div class="time-label"><span>${esc(label)}</span><button type="button" class="time-control time-field${d.wheel === field ? " active" : ""}" dir="ltr" data-action="time" data-value="${field}" aria-expanded="${d.wheel === field}"><span class="time-text">${esc(formatScheduleTime(d[field], this._config.time_format))}</span><ha-icon class="time-icon" icon="mdi:clock-outline"></ha-icon></button></div>`;
     return `<div class="form">
       <div class="days" role="group" aria-label="${esc(this._t("days"))}">${days}</div>
       <div class="note">${esc(this._t("once_hint"))}</div>
       <div class="times">${picker("start", this._t("time_start"))}${picker("stop", this._t("time_end"))}</div>
+      ${d.wheel ? timeWheel(d.wheel, d[d.wheel], [this._t("unit_hours"), this._t("unit_min")], this._config.time_format, this._t("wheel_done")) : ""}
       ${this._settingsHtml(d, "d")}
       ${this._message ? `<div class="msg">${esc(this._message)}</div>` : ""}
       <div class="row"><button class="action-btn ghost" data-action="cancel">${this._t("cancel")}</button><button class="action-btn" data-action="save">${this._t("save")}</button></div>
@@ -1314,10 +1331,10 @@ class AcThermostatCard extends HTMLElement {
     const list = all.filter((x) => !isTimer(x));
     let schedSub = this._t("no_sched_short");
     const next = list.filter((x) => x.enabled !== false && x.timestamps?.length).map((x) => new Date(x.timestamps[x.next_entries?.[0] ?? 0])).filter((d) => !Number.isNaN(+d)).sort((a, b) => a - b)[0];
-    if (next) schedSub = this._t("next_run", { d: this._t("weekdays_short")[next.getDay()], t: `${pad(next.getHours())}:${pad(next.getMinutes())}` });
+    if (next) schedSub = this._t("next_run", { d: this._t("weekdays_short")[next.getDay()], t: formatScheduleTime(`${pad(next.getHours())}:${pad(next.getMinutes())}`, this._config.time_format) });
     else if (list.length) schedSub = this._t("n_schedules", { n: list.length });
     const timerAt = this._timerInfo()?.at;
-    const timerSub = timerAt ? this._t("timer_off_at", { t: `${pad(timerAt.getHours())}:${pad(timerAt.getMinutes())}` }) : this._t("timer_none");
+    const timerSub = timerAt ? this._t("timer_off_at", { t: formatScheduleTime(`${pad(timerAt.getHours())}:${pad(timerAt.getMinutes())}`, this._config.time_format) }) : this._t("timer_none");
     // Short enough for three buttons in a row; the tint shows the level, the tooltip has the full text.
     const maintFull = f.ratio === undefined ? "" : `${this._t({ ok: "filter_ok", soon: "filter_soon", due: "filter_due" }[f.level])} · ${Math.round(f.ratio * 100)}%`;
     const maintSub = f.ratio === undefined ? "—" : this._t("filter_pct", { p: Math.round(f.ratio * 100) });
@@ -1413,6 +1430,7 @@ class AcThermostatCard extends HTMLElement {
   // it) and stays there: the page keeps scrolling, and the pop-up moves with the card.
   // Escape closes it.
   _keys = (event) => {
+    if (event.key === "Escape" && this._draft?.wheel) { this._commitWheel(); this._draft.wheel = undefined; this._render(); return; }
     if (event.key === "Escape") { this._sheet = undefined; this._draft = undefined; this._render(); }
   };
   _syncSheet() {
@@ -1442,6 +1460,7 @@ class AcThermostatCardEditor extends HTMLElement {
       { type: "grid", name: "", schema: [
         { name: "name", selector: { text: {} } },
         { name: "logo", selector: { text: {} } },
+        { name: "time_format", title: this._lang === "he" ? "פורמט שעון תזמונים" : "Schedule clock format", selector: { select: { mode: "dropdown", options: [{ value: "24h", label: "24h" }, { value: "12h", label: "12h (AM/PM)" }] } } },
         { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: t("editor_auto") }, { value: "he", label: "עברית" }, { value: "en", label: "English" }] } } },
         { name: "layout", selector: { select: { mode: "dropdown", options: [{ value: "full", label: t("layout_full") }, { value: "medium", label: t("layout_medium") }, { value: "compact", label: t("layout_compact") }] } } },
       ] },
@@ -1502,11 +1521,11 @@ class AcThermostatCardEditor extends HTMLElement {
       this.appendChild(this._status);
     }
     this._form.hass = this._hass;
-    this._form.data = { language: "auto", ...this._config };
+    this._form.data = { language: "auto", time_format: "24h", ...this._config };
     this._form.schema = this._schema();
   }
   _emit() {
-    this._form.data = { language: "auto", ...this._config };
+    this._form.data = { language: "auto", time_format: "24h", ...this._config };
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
   }
   async _setupMaintenance() {

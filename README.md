@@ -126,7 +126,7 @@ schedule:
 
 Without a tag, the card shows every Scheduler schedule whose actions target this `climate` entity.
 
-**Automatic setup:** turn on **Set up schedules for this AC** under **Schedules** in the editor. It sets the tag to the entity's name (`living_room_ac`) and checks that the Scheduler integration is installed. Schedules need no extra helpers. New schedules start with no days selected. Saving without selecting days runs once at the next start time in Home Assistant's timezone. Select days for a weekly schedule. Start and end are chosen in 24-hour time: each field shows HH:MM, and tapping it opens a small dropdown under the field with an iPhone-style wheel for hours (00–23) and minutes (00–59). Tap outside to close it. There is no AM/PM on any device. An end time before the start time runs overnight (for example 23:00–07:00).
+**Automatic setup:** turn on **Set up schedules for this AC** under **Schedules** in the editor. It sets the tag to the entity's name (`living_room_ac`) and checks that the Scheduler integration is installed. Schedules need no extra helpers. New schedules start with no days selected. Saving without selecting days runs once at the next start time in Home Assistant's timezone. Select days for a weekly schedule. Choose **Schedule clock format** in the visual editor or set `time_format: 24h` (default) or `time_format: 12h` (AM/PM) in YAML. Start and End open a centered scroll-wheel picker. The saved schedule times always use 24-hour values. An end time before the start time runs overnight (for example 23:00–07:00).
 
 ### All options
 
