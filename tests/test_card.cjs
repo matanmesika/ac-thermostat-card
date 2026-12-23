@@ -240,7 +240,7 @@ test('maintenance messages are titled with the AC name', () => {
   const h = { starts: 'counter.a', work_hours: 'input_number.b', last_clean: 'input_datetime.c', started: 'input_datetime.d' };
   const a = get('maintenanceAutomation')('climate.x', 'Tadiran WIND 47', h, { notify: ['notify.p'] });
   const titles = new Set([...JSON.stringify(a).matchAll(/"title":"([^"]*)"/g)].map((m) => m[1]));
-  assert.deepEqual([...titles].sort(), ['❄️ Tadiran WIND 47', '🔧 Tadiran WIND 47 - Maintenance']);
+  assert.deepEqual([...titles].sort(), ['❄️ Tadiran WIND 47 - Notification', '🔧 Tadiran WIND 47 - Maintenance']);
   assert.match(JSON.stringify(a), /Tadiran WIND 47 was turned on\./);
 });
 
